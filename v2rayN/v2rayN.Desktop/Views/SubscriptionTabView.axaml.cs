@@ -93,9 +93,9 @@ public partial class SubscriptionTabView : UserControl
     {
         var info = MozhnoAccountService.Current;
 
-        // Блок QR привязки: нужен, пока подписки на ПК нет или она закончилась. При активной
-        // подписке QR не показываем (ПК — получатель подписки, заголовок говорит «Подписка активна»).
-        UpdatePairPanel(!info.HasData || info.IsExpired || info.Status == "none");
+        // Правый блок — pairing-QR всегда на вкладке «Подписка» (владелец 01.01.2027 17:20:
+        // «должно быть легче» — QR уже на вкладке, без нажатия «Подключить подписку по QR»).
+        UpdatePairPanel(true);
 
         if (!info.HasData)
         {
