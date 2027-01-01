@@ -1,3 +1,5 @@
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using DialogHostAvalonia;
 using v2rayN.Desktop.Common;
 
@@ -5,18 +7,22 @@ namespace v2rayN.Desktop.Views;
 
 /// <summary>
 /// Главный экран MozhnoVPN в стиле ТВ/мобильного приложения: слева список серверов
-/// (флаг, страна, город, пинг с цветом, метка «Лучший»), справа — сфера с щитом
+/// (флаг-картинка, страна, город, пинг с цветом, метка «Лучший»), справа — сфера с щитом
 /// (она же кнопка подключения), статус с таймером сессии, выбранный сервер и карточка подписки.
+/// Состояние «нет подписки» — как на телефоне: главная кнопка «Подключить по QR-коду»,
+/// внизу «У вас нет активной подписки» + «Активировать тестовый период» + «Подключить подписку по QR»
+/// (никаких «Осталось N дней · безлимит» и «Продлить» без активной подписки).
 /// </summary>
 public partial class HomeView : UserControl
 {
     private sealed class RowUi
     {
         public string IndexId { get; init; } = string.Empty;
+        public string FlagCode { get; set; } = string.Empty;
         public Border Root { get; init; } = null!;
         public TextBlock Title { get; init; } = null!;
         public TextBlock City { get; init; } = null!;
-        public TextBlock Flag { get; init; } = null!;
+        public Image Flag { get; init; } = null!;
         public TextBlock Ping { get; init; } = null!;
         public Border Badge { get; init; } = null!;
     }
@@ -28,6 +34,8 @@ public partial class HomeView : UserControl
     private static readonly IBrush GoldTextBrush = new SolidColorBrush(Color.Parse(MozhnoBrand.Gold));
     private static readonly IBrush OnGoldBrush = new SolidColorBrush(Color.Parse("#141414"));
     private static readonly IBrush BtnDarkBrush = new SolidColorBrush(Color.Parse("#242424"));
+
+    private static readonly Dictionary<string, Bitmap?> FlagCache = new();
 
     private readonly Dictionary<string, RowUi> _rows = new();
     private readonly DispatcherTimer _timer;
@@ -41,6 +49,7 @@ public partial class HomeView : UserControl
     private double _logoAlpha = 0.78;
     private double _logoScale = 0.88;
     private bool _busy;
+    private bool _trialBusy;
     private bool _pingRequested;
     private string _lastSignature = string.Empty;
 
@@ -57,14 +66,14 @@ public partial class HomeView : UserControl
         {
             if (e.GetCurrentPoint(sphereRoot).Properties.IsLeftButtonPressed)
             {
-                await ToggleConnectAsync();
+                await OnMainActionAsync();
             }
         };
         btnConnect.PointerPressed += async (_, e) =>
         {
             if (e.GetCurrentPoint(btnConnect).Properties.IsLeftButtonPressed)
             {
-                await ToggleConnectAsync();
+                await OnMainActionAsync();
             }
         };
         btnRenew.PointerPressed += (_, e) =>
@@ -80,6 +89,16 @@ public partial class HomeView : UserControl
             {
                 await _vm.AddSubscriptionFromPhoneAsync(null);
                 await MozhnoAccountService.RefreshAsync(true);
+                _lastSignature = string.Empty;
+                RebuildRows();
+                UpdateSubCard();
+            }
+        };
+        btnTrial.PointerPressed += async (_, e) =>
+        {
+            if (e.GetCurrentPoint(btnTrial).Properties.IsLeftButtonPressed)
+            {
+                await ActivateTrialAsync();
             }
         };
 
@@ -111,7 +130,12 @@ public partial class HomeView : UserControl
 
     private void OnAccountChanged()
     {
-        Dispatcher.UIThread.Post(UpdateSubCard);
+        Dispatcher.UIThread.Post(() =>
+        {
+            _lastSignature = string.Empty;
+            RebuildRows();
+            UpdateSubCard();
+        });
     }
 
     private void OnTick()
@@ -146,6 +170,37 @@ public partial class HomeView : UserControl
         return $"{items.Count}|{ConfigTextHandler.Config.IndexId}|{ids.GetHashCode()}";
     }
 
+    // ── flags ──
+
+    private static Bitmap? LoadFlag(string? code)
+    {
+        var key = code.IsNotEmpty() ? code! : "_";
+        if (FlagCache.TryGetValue(key, out var cached))
+        {
+            return cached;
+        }
+        var bitmap = LoadFlagCore(key);
+        FlagCache[key] = bitmap;
+        return bitmap;
+    }
+
+    private static Bitmap? LoadFlagCore(string key)
+    {
+        foreach (var candidate in key == "_" ? new[] { "_" } : new[] { key, "_" })
+        {
+            try
+            {
+                using var stream = AssetLoader.Open(new Uri($"avares://MozhnoVPN/Assets/flags/{candidate}.png"));
+                return new Bitmap(stream);
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog($"HomeView.LoadFlag {candidate}", ex);
+            }
+        }
+        return null;
+    }
+
     // ── servers list ──
 
     private void RebuildRows()
@@ -158,8 +213,12 @@ public partial class HomeView : UserControl
         _rows.Clear();
 
         var items = _vm.ProfilesViewModel.ProfileItems.OrderBy(x => x.Sort).ToList();
+        var info = MozhnoAccountService.Current;
+        var noSub = IsNoSubscription(info);
         txtNoServers.IsVisible = items.Count == 0;
-        txtNoServers.Text = "Серверов пока нет.\nДобавьте подписку во вкладке «Подписка».";
+        txtNoServers.Text = noSub || info.IsExpired
+            ? "У вас нет активной подписки.\nНажмите «Подключить по QR-коду» или активируйте тестовый период."
+            : "Серверов пока нет.\nОбновите подписку во вкладке «Подписка».";
         txtLocations.Text = items.Count > 0 ? $"{items.Count} локаций" : string.Empty;
 
         foreach (var model in items)
@@ -176,13 +235,16 @@ public partial class HomeView : UserControl
     {
         var label = MozhnoBrand.SplitServer(model.Remarks);
 
-        var flag = new TextBlock
+        var flag = new Image
         {
-            Text = label.Flag.Length > 0 ? label.Flag : "🌐",
-            FontSize = 18,
+            Width = 26,
+            Height = 18,
+            Stretch = Stretch.Uniform,
+            Source = LoadFlag(label.FlagCode),
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
         };
+        RenderOptions.SetBitmapInterpolationMode(flag, BitmapInterpolationMode.HighQuality);
         Grid.SetColumn(flag, 0);
 
         var title = new TextBlock
@@ -217,15 +279,14 @@ public partial class HomeView : UserControl
             Text = "Лучший",
             FontSize = 10,
             FontWeight = FontWeight.Bold,
-            Foreground = AccentBrush(),
+            Foreground = OnGoldBrush,
         };
         var badge = new Border
         {
             Child = badgeText,
-            BorderBrush = AccentBrush(),
-            BorderThickness = new Thickness(1),
+            Background = GoldBrush,
             CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(6, 1),
+            Padding = new Thickness(7, 2),
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0),
             IsVisible = false,
@@ -234,7 +295,7 @@ public partial class HomeView : UserControl
 
         var ping = new TextBlock
         {
-            Text = "—",
+            Text = string.Empty,
             FontSize = 13,
             FontWeight = FontWeight.SemiBold,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
@@ -246,7 +307,7 @@ public partial class HomeView : UserControl
 
         var grid = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("32,*,Auto,Auto"),
+            ColumnDefinitions = new ColumnDefinitions("36,*,Auto,Auto"),
         };
         grid.Children.Add(flag);
         grid.Children.Add(texts);
@@ -259,6 +320,7 @@ public partial class HomeView : UserControl
         var ui = new RowUi
         {
             IndexId = model.IndexId,
+            FlagCode = label.FlagCode,
             Root = root,
             Title = title,
             City = city,
@@ -300,7 +362,11 @@ public partial class HomeView : UserControl
             ui.Title.Text = label.Title;
             ui.City.Text = label.City;
             ui.City.IsVisible = label.City.Length > 0;
-            ui.Flag.Text = label.Flag.Length > 0 ? label.Flag : "🌐";
+            if (ui.FlagCode != label.FlagCode)
+            {
+                ui.FlagCode = label.FlagCode;
+                ui.Flag.Source = LoadFlag(label.FlagCode);
+            }
 
             var delay = model.Delay;
             ui.Ping.Text = MozhnoBrand.FormatPing(delay);
@@ -379,6 +445,43 @@ public partial class HomeView : UserControl
 
     // ── connect / status ──
 
+    /// <summary>Нет подписки вообще (не истекла, а не добавлена).</summary>
+    private static bool IsNoSubscription(MozhnoAccountInfo info) => !info.HasData && info.Status == "none";
+
+    private bool NoSubscriptionNow() => IsNoSubscription(MozhnoAccountService.Current);
+
+    /// <summary>Главная кнопка/сфера: нет подписки → окно «Получение подписки по QR», иначе вкл/выкл VPN.</summary>
+    private async Task OnMainActionAsync()
+    {
+        if (_vm == null || _busy)
+        {
+            return;
+        }
+        if (NoSubscriptionNow())
+        {
+            _busy = true;
+            try
+            {
+                await _vm.AddSubscriptionFromPhoneAsync(null);
+                await MozhnoAccountService.RefreshAsync(true);
+                _lastSignature = string.Empty;
+                RebuildRows();
+                UpdateSubCard();
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog("HomeView.ConnectByQr", ex);
+            }
+            finally
+            {
+                _busy = false;
+                UpdateStatus();
+            }
+            return;
+        }
+        await ToggleConnectAsync();
+    }
+
     private async Task ToggleConnectAsync()
     {
         if (_vm == null || _busy)
@@ -412,24 +515,65 @@ public partial class HomeView : UserControl
         }
     }
 
+    private async Task ActivateTrialAsync()
+    {
+        if (_vm == null || _trialBusy)
+        {
+            return;
+        }
+        _trialBusy = true;
+        try
+        {
+            btnTrial.IsEnabled = false;
+            var error = await _vm.ActivateTrialAndApplyAsync();
+            if (error != null)
+            {
+                NoticeManager.Instance.Enqueue(error);
+            }
+            await MozhnoAccountService.RefreshAsync(true);
+            _pingRequested = false;
+            _lastSignature = string.Empty;
+            RebuildRows();
+            UpdateSubCard();
+            _ = MaybeStartPingAsync();
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("HomeView.ActivateTrial", ex);
+        }
+        finally
+        {
+            _trialBusy = false;
+            btnTrial.IsEnabled = true;
+        }
+    }
+
     private void UpdateStatus()
     {
         if (_vm == null)
         {
             return;
         }
+        var noSub = NoSubscriptionNow();
         var running = _vm.IsCoreRunning;
-        if (_busy && !running)
+
+        if (noSub)
         {
-            txtStatus.Text = "● Подключение…";
-            txtStatus.Foreground = AccentBrush();
+            txtStatus.Text = "● Отключено";
+            txtStatus.Foreground = MutedForTheme();
+        }
+        else if (_busy && !running)
+        {
+            txtStatus.Text = "● Подключается…";
+            txtStatus.Foreground = GoldBrush;
         }
         else if (running)
         {
             var since = _vm.ConnectedSinceUtc ?? DateTime.UtcNow;
             var elapsed = DateTime.UtcNow - since;
             txtStatus.Text = $"● Подключено · {MozhnoBrand.FormatSession(elapsed)}";
-            txtStatus.Foreground = GreenBrush;
+            // Золото — наш цвет статуса (как на ТВ); зелёный только у «хорошего» пинга ≤50 мс.
+            txtStatus.Foreground = GoldBrush;
         }
         else
         {
@@ -437,7 +581,9 @@ public partial class HomeView : UserControl
             txtStatus.Foreground = MutedForTheme();
         }
 
-        txtConnect.Text = running ? "Отключиться" : "Подключиться";
+        txtConnect.Text = noSub
+            ? "Подключить по QR-коду"
+            : running ? "Отключиться" : "Подключиться";
         if (running)
         {
             btnConnect.Background = BtnDarkBrush;
@@ -500,49 +646,79 @@ public partial class HomeView : UserControl
     {
         var info = MozhnoAccountService.Current;
         subCard.IsVisible = true;
-        var renew = false;
 
-        if (!info.HasData)
+        // Нет подписки вовсе — как на телефоне: без шкалы трафика и без «Продлить».
+        if (IsNoSubscription(info))
         {
-            if (info.Status == "none")
+            txtSubTitle.Text = "У вас нет активной подписки";
+            pgTraffic.IsVisible = false;
+            pgTraffic.Value = 0;
+            txtSubDevices.IsVisible = false;
+            txtSubDevices.Text = string.Empty;
+            btnRenew.IsVisible = false;
+            txtSubHint.IsVisible = true;
+            if (info.TrialAvailable && info.TrialDays > 0)
             {
-                txtSubTitle.Text = "Подписка не добавлена — примите её по QR-коду с телефона или добавьте во вкладке «Подписка»";
+                var days = MozhnoBrand.DaysWord(info.TrialDays);
+                txtSubHint.Text = $"Подарочный тестовый период на {info.TrialDays} {days} — безлимит, все серверы сразу. Или подключите подписку по QR-коду с телефона.";
+                btnTrial.IsVisible = true;
+                txtTrial.Text = $"Активировать тестовый период · {info.TrialDays} {days}";
             }
             else
             {
-                txtSubTitle.Text = "Данные подписки загружаются…";
+                txtSubHint.Text = "Активируйте тестовый период или подключите подписку по QR-коду с телефона — серверы появятся здесь автоматически.";
+                btnTrial.IsVisible = false;
             }
-            pgTraffic.Value = 0;
-            txtSubDevices.Text = string.Empty;
-            btnRenew.IsVisible = false;
-            btnAcceptQr.IsVisible = info.Status == "none";
+            btnAcceptQr.IsVisible = true;
             return;
         }
 
-        btnAcceptQr.IsVisible = false;
+        btnTrial.IsVisible = false;
+
+        if (!info.HasData)
+        {
+            // Статус ещё не получен (первый bootstrap / загрузка).
+            txtSubTitle.Text = info.Status == "blocked" ? "Подписка заблокирована" : "Загружаем данные подписки…";
+            txtSubHint.IsVisible = false;
+            pgTraffic.IsVisible = false;
+            pgTraffic.Value = 0;
+            txtSubDevices.IsVisible = false;
+            txtSubDevices.Text = string.Empty;
+            btnRenew.IsVisible = false;
+            btnAcceptQr.IsVisible = false;
+            return;
+        }
 
         if (info.IsExpired)
         {
             txtSubTitle.Text = "Подписка закончилась";
-            renew = true;
-        }
-        else
-        {
-            var days = MozhnoBrand.DaysWord(info.DaysLeft);
-            var traffic = info.TrafficLimitGb > 0
-                ? $" · {MozhnoBrand.FormatTraffic(info.TrafficUsedGb)} из {MozhnoBrand.FormatTraffic(info.TrafficLimitGb)}"
-                : " · безлимит";
-            var prefix = info.IsTrial ? "Пробный период" : "Осталось";
-            txtSubTitle.Text = $"{prefix} {info.DaysLeft} {days}{traffic}";
-            renew = MozhnoBrand.ShowRenew(info.Status, info.IsTrial, info.DaysLeft);
+            txtSubHint.IsVisible = true;
+            txtSubHint.Text = "Доступ к серверам приостановлен. Продлите подписку или подключите новую по QR-коду с телефона.";
+            pgTraffic.IsVisible = false;
+            pgTraffic.Value = 0;
+            txtSubDevices.IsVisible = false;
+            txtSubDevices.Text = string.Empty;
+            btnRenew.IsVisible = true;
+            btnAcceptQr.IsVisible = true;
+            return;
         }
 
-        pgTraffic.Value = info.IsExpired ? 1 : MozhnoBrand.TrafficFraction(info.TrafficUsedGb, info.TrafficLimitGb);
+        var words = MozhnoBrand.DaysWord(info.DaysLeft);
+        var traffic = info.TrafficLimitGb > 0
+            ? $" · {MozhnoBrand.FormatTraffic(info.TrafficUsedGb)} из {MozhnoBrand.FormatTraffic(info.TrafficLimitGb)}"
+            : " · безлимит";
+        var prefix = info.IsTrial ? "Пробный период" : "Осталось";
+        txtSubTitle.Text = $"{prefix} {info.DaysLeft} {words}{traffic}";
+        txtSubHint.IsVisible = false;
+        pgTraffic.IsVisible = true;
+        pgTraffic.Value = MozhnoBrand.TrafficFraction(info.TrafficUsedGb, info.TrafficLimitGb);
+        txtSubDevices.IsVisible = true;
         var used = info.DevicesUsed.HasValue ? info.DevicesUsed.Value.ToString() : "?";
         txtSubDevices.Text = info.DeviceLimit > 0
             ? $"Устройств: {used} из {info.DeviceLimit}"
             : $"Устройств: {used}";
-        btnRenew.IsVisible = renew;
+        btnRenew.IsVisible = MozhnoBrand.ShowRenew(info.Status, info.IsTrial, info.DaysLeft);
+        btnAcceptQr.IsVisible = false;
     }
 
     // ── sphere animation ──
@@ -552,7 +728,7 @@ public partial class HomeView : UserControl
     private void OnAnimTick()
     {
         var running = _vm?.IsCoreRunning ?? false;
-        var connecting = _busy && !running;
+        var connecting = _busy && !running && !NoSubscriptionNow();
         var state = running ? HeroState.Connected : connecting ? HeroState.Connecting : HeroState.Idle;
 
         var t = (DateTime.UtcNow - _animStart).TotalMilliseconds;

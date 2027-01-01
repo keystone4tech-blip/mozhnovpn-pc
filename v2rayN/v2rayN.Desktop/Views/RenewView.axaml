@@ -59,7 +59,7 @@
             </Grid>
         </StackPanel>
 
-        <!-- Нет подписки: принять её по QR-коду -->
+        <!-- Нет подписки: подключить её по QR-коду -->
         <StackPanel
             x:Name="noSubPanel"
             IsVisible="False"
@@ -67,7 +67,7 @@
             <TextBlock
                 FontSize="14"
                 Foreground="{DynamicResource SemiColorText2}"
-                Text="На этом компьютере ещё нет подписки. Примите её с телефона по QR-коду."
+                Text="На этом компьютере ещё нет подписки. Откройте приложение MozhnoVPN на телефоне, отсканируйте QR и нажмите «Отправить» — подписка появится здесь автоматически."
                 TextWrapping="Wrap" />
             <Border
                 x:Name="btnAcceptQr"
@@ -79,7 +79,7 @@
                     FontSize="15"
                     FontWeight="Bold"
                     Foreground="#141414"
-                    Text="Принять по QR-коду" />
+                    Text="Подключить подписку по QR" />
             </Border>
         </StackPanel>
 

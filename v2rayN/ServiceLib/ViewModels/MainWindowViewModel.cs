@@ -377,6 +377,7 @@ public partial class MainWindowViewModel : MyReactiveObject
         if (success)
         {
             await RefreshServersDispatcherAsync();
+            await MozhnoAccountService.RefreshAsync(true);
 
             if (_config.IndexId != _config.PreIndexId)
             {
@@ -573,19 +574,107 @@ public partial class MainWindowViewModel : MyReactiveObject
             var pairQrViewModel = new PairQrViewModel(pairCode);
             if (await AppManager.Instance.WindowDialog.ShowDialogAsync(pairQrViewModel) == true)
             {
-                await RefreshSubscriptions();
+                await ApplyPairedSubscriptionAsync(pairQrViewModel.AddedSubId);
                 if (pairQrViewModel.AddedSubId.IsNotEmpty())
                 {
-                    await UpdateSubscriptionProcess(pairQrViewModel.AddedSubId!, false);
                     NoticeManager.Instance.Enqueue("Подписка MozhnoVPN добавлена");
                 }
-                await RefreshServersDispatcherAsync();
             }
         }
         catch (Exception ex)
         {
             Logging.SaveLog(nameof(AddSubscriptionFromPhoneAsync), ex);
             NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
+        }
+    }
+
+    /// <summary>
+    /// Применить полученную по QR подписку: перечитать список подписок и серверов,
+    /// скачать конфиги новой подписки, обновить карточку аккаунта (дни/устройства из bootstrap,
+    /// без старых заголовков прежней подписки) и сбросить выбранный сервер, если он не из
+    /// текущей подписки (владелец 01.01.2027 17:35).
+    /// </summary>
+    public async Task ApplyPairedSubscriptionAsync(string? subId)
+    {
+        try
+        {
+            if (subId.IsNotEmpty())
+            {
+                var sub = await ConfigDbQuery.GetSubItem(subId!);
+                if (sub != null)
+                {
+                    // Активной группой делаем новую подписку — на экране сразу её серверы.
+                    _config.SubIndexId = sub.Id;
+                    await ConfigTextHandler.SaveConfig();
+                }
+            }
+            await RefreshSubscriptions();
+            if (subId.IsNotEmpty())
+            {
+                await UpdateSubscriptionProcess(subId!, false);
+            }
+            // Принудительно (ждём ответа сервера) — карточка подписки не должна остаться
+            // со старыми «Осталось N дней · M из K».
+            await MozhnoAccountService.RefreshAsync(true);
+            await ResetStaleSelectedServerAsync();
+            await RefreshServersDispatcherAsync();
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(nameof(ApplyPairedSubscriptionAsync), ex);
+        }
+    }
+
+    /// <summary>Подписка из bootstrap (например, после активации пробного периода) → в БД и на экран.</summary>
+    public async Task ApplyBootstrapSubscriptionAsync()
+    {
+        var url = MozhnoAccountService.Current.SubscriptionUrl;
+        if (url.IsNullOrEmpty())
+        {
+            return;
+        }
+        var subId = await PairQrViewModel.EnsureSubItemAsync(url!);
+        if (subId.IsNotEmpty())
+        {
+            await ApplyPairedSubscriptionAsync(subId);
+        }
+    }
+
+    /// <summary>
+    /// «Активировать тестовый период» (как в мобильном/ТВ): POST /api/app/trial →
+    /// подписка-проба появляется сама (серверы, дни, безлимит). null = успех, иначе текст ошибки.
+    /// </summary>
+    public async Task<string?> ActivateTrialAndApplyAsync()
+    {
+        var error = await MozhnoAccountService.ActivateTrialAsync();
+        if (error != null)
+        {
+            return error;
+        }
+        await ApplyBootstrapSubscriptionAsync();
+        return null;
+    }
+
+    /// <summary>Выбранный сервер не из текущей группы/подписки → выбрать первый из текущей.</summary>
+    private async Task ResetStaleSelectedServerAsync()
+    {
+        try
+        {
+            var lstModel = await ConfigDbQuery.ProfileModels(_config.SubIndexId, string.Empty);
+            if (lstModel == null || lstModel.Count == 0)
+            {
+                return;
+            }
+            if (lstModel.Any(t => t.IndexId == _config.IndexId))
+            {
+                return;
+            }
+            var first = lstModel.FirstOrDefault(t => t.Port > 0) ?? lstModel.First();
+            await ConfigTextHandler.SetDefaultServerIndex(first.IndexId);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(nameof(ResetStaleSelectedServerAsync), ex);
         }
     }
 

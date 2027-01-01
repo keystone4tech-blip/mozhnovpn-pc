@@ -45,11 +45,24 @@ internal class Program
     {
         if (Utils.IsWindows())
         {
-            var exePathKey = Utils.GetMd5(Utils.GetExePath());
+            // Один экземпляр на пользователя, независимо от папки/пути exe (рабочий стол,
+            // автозапуск, старая копия в другой папке) и от прав администратора
+            // (владелец 01.01.2027 18:00). Второй запуск будит окно первого и выходит.
             var rebootas = (Args ?? []).Any(t => t == Global.RebootAs);
-            ProgramStarted = new EventWaitHandle(false, EventResetMode.AutoReset, exePathKey, out var bCreatedNew);
+            var exePathKey = Global.MozhnoSingleInstanceEvent;
+            bool bCreatedNew;
+            try
+            {
+                ProgramStarted = new EventWaitHandle(false, EventResetMode.AutoReset, exePathKey, out bCreatedNew);
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog("SingleInstance global event", ex);
+                ProgramStarted = new EventWaitHandle(false, EventResetMode.AutoReset, "MozhnoVPN_single_instance_evt", out bCreatedNew);
+            }
             if (!rebootas && !bCreatedNew)
             {
+                // Первый экземпляр покажет и поднимет своё окно (MainWindow.OnProgramStarted).
                 ProgramStarted.Set();
                 return false;
             }

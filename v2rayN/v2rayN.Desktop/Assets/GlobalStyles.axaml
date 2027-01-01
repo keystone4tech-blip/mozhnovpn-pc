@@ -80,10 +80,18 @@
 
     <Style Selector="Border.row:pointerover">
         <Setter Property="Background" Value="{DynamicResource SemiColorBackground2}" />
+        <Setter Property="BorderThickness" Value="3,0,0,0" />
+        <Setter Property="BorderBrush" Value="#7AFEC901" />
     </Style>
 
     <Style Selector="Border.row.selected">
-        <Setter Property="Background" Value="{DynamicResource SemiColorBackground2}" />
+        <Setter Property="Background" Value="#1FFEC901" />
+        <Setter Property="BorderThickness" Value="3,0,0,0" />
+        <Setter Property="BorderBrush" Value="#FEC901" />
+    </Style>
+
+    <Style Selector="Border.row.selected:pointerover">
+        <Setter Property="Background" Value="#33FEC901" />
         <Setter Property="BorderBrush" Value="#FEC901" />
     </Style>
 

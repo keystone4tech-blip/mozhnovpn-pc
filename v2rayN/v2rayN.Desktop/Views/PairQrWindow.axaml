@@ -43,7 +43,7 @@
                 Opacity="0.75"
                 TextAlignment="Center"
                 TextWrapping="Wrap"
-                Text="Откройте MozhnoVPN на телефоне, выберите «Поделиться с устройством» и отсканируйте этот QR-код." />
+                Text="Откройте приложение MozhnoVPN на телефоне → «Подключить подписку по QR» → отсканируйте этот QR → нажмите «Отправить». Подписка появится здесь автоматически." />
             <Border
                 HorizontalAlignment="Center"
                 Padding="10"

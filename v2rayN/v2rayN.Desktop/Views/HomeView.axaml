@@ -177,6 +177,12 @@
                         FontWeight="Bold"
                         Foreground="{DynamicResource SemiColorText0}"
                         Text="Подписка" />
+                    <TextBlock
+                        x:Name="txtSubHint"
+                        FontSize="12.5"
+                        Foreground="{DynamicResource SemiColorText2}"
+                        IsVisible="False"
+                        TextWrapping="Wrap" />
                     <ProgressBar
                         x:Name="pgTraffic"
                         Height="8"
@@ -196,6 +202,22 @@
                     Orientation="Horizontal"
                     Spacing="8">
                     <Border
+                        x:Name="btnTrial"
+                        Height="38"
+                        Background="#FEC901"
+                        CornerRadius="19"
+                        Cursor="Hand"
+                        IsVisible="False">
+                        <TextBlock
+                            x:Name="txtTrial"
+                            Margin="20,0"
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            FontWeight="Bold"
+                            Foreground="#141414"
+                            Text="Активировать тестовый период" />
+                    </Border>
+                    <Border
                         x:Name="btnAcceptQr"
                         Height="38"
                         Background="{DynamicResource SemiColorBackground2}"
@@ -208,7 +230,7 @@
                             FontSize="14"
                             FontWeight="Bold"
                             Foreground="{DynamicResource SemiColorLink}"
-                            Text="Принять по QR-коду" />
+                            Text="Подключить подписку по QR" />
                     </Border>
                     <Border
                         x:Name="btnRenew"

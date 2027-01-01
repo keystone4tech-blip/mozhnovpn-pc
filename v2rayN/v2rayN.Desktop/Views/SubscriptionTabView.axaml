@@ -2,7 +2,7 @@
     x:Class="v2rayN.Desktop.Views.SubscriptionTabView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid ColumnDefinitions="*,18,330">
+    <Grid x:Name="rootGrid" ColumnDefinitions="*,18,330">
         <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="14">
                 <Border Padding="24,20" Classes="card">
@@ -56,7 +56,7 @@
                                     FontSize="14"
                                     FontWeight="Bold"
                                     Foreground="{DynamicResource SemiColorLink}"
-                                    Text="Принять по QR-коду" />
+                                    Text="Подключить подписку по QR" />
                             </Border>
                             <Border x:Name="btnRefreshSub" Classes="pillDark">
                                 <TextBlock
@@ -68,6 +68,12 @@
                                     Text="Обновить" />
                             </Border>
                         </StackPanel>
+                        <TextBlock
+                            x:Name="txtPairHowTo"
+                            FontSize="13"
+                            Foreground="{DynamicResource SemiColorText2}"
+                            Text="Откройте приложение MozhnoVPN на телефоне → «Подключить подписку по QR» → отсканируйте этот QR → нажмите «Отправить». Подписка появится здесь автоматически."
+                            TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
 
@@ -87,7 +93,7 @@
                         <TextBlock
                             FontSize="13"
                             Foreground="{DynamicResource SemiColorText2}"
-                            Text="Один аккаунт — на всех ваших устройствах. Перенести подписку на этот компьютер можно по QR-коду с телефона: «Принять по QR-коду»."
+                            Text="Один аккаунт — на всех ваших устройствах. Отсканируйте QR справа в приложении MozhnoVPN на телефоне — подписка появится здесь автоматически."
                             TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
@@ -95,17 +101,20 @@
         </ScrollViewer>
 
         <Border
+            x:Name="pnlQr"
             Grid.Column="2"
             Padding="20"
             Classes="card">
-            <StackPanel VerticalAlignment="Center" Spacing="10">
+            <StackPanel VerticalAlignment="Center" Spacing="8">
                 <TextBlock
                     x:Name="txtQrTitle"
                     HorizontalAlignment="Center"
-                    FontSize="16"
+                    FontSize="15"
                     FontWeight="Bold"
                     Foreground="{DynamicResource SemiColorText0}"
-                    Text="Отсканируйте с телефона" />
+                    Text="Отсканируйте QR для добавления подписки на ПК"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
                 <Border
                     HorizontalAlignment="Center"
                     Background="#FFFFFF"
@@ -113,24 +122,53 @@
                     Padding="10">
                     <Image
                         x:Name="imgQr"
-                        Width="220"
-                        Height="220" />
+                        Width="200"
+                        Height="200" />
                 </Border>
                 <TextBlock
                     x:Name="txtQrHint"
                     HorizontalAlignment="Center"
-                    FontSize="12"
+                    FontSize="11.5"
                     Foreground="{DynamicResource SemiColorText2}"
-                    Text="камера → ссылка на бота"
+                    Text="Откройте приложение MozhnoVPN на телефоне → «Подключить подписку по QR» → отсканируйте этот QR → нажмите «Отправить». Подписка появится здесь автоматически."
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    x:Name="txtPairCode"
+                    HorizontalAlignment="Center"
+                    FontSize="18"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource SemiColorText0}"
+                    LetterSpacing="2"
                     TextAlignment="Center" />
                 <TextBlock
-                    x:Name="txtBot"
+                    x:Name="txtPairTimer"
                     HorizontalAlignment="Center"
                     FontSize="13"
                     FontWeight="SemiBold"
-                    Foreground="#9A7500"
-                    Text="@MozhnoVPN_Robot"
+                    Foreground="{DynamicResource SemiColorLink}"
                     TextAlignment="Center" />
+                <TextBlock
+                    x:Name="txtPairStatus"
+                    HorizontalAlignment="Center"
+                    FontSize="12"
+                    Foreground="{DynamicResource SemiColorText2}"
+                    IsVisible="False"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
+                <Border
+                    x:Name="btnQrRefresh"
+                    Margin="0,4,0,0"
+                    HorizontalAlignment="Center"
+                    Classes="pillDark">
+                    <TextBlock
+                        Margin="20,0"
+                        VerticalAlignment="Center"
+                        FontSize="13"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource SemiColorLink}"
+                        Text="Обновить QR" />
+                </Border>
             </StackPanel>
         </Border>
     </Grid>

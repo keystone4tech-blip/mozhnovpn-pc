@@ -53,7 +53,8 @@ public partial class PairQrViewModel : MyReactiveObject, ICloseable
         OnUi(() => StatusText = text);
     }
 
-    private void Stop()
+    /// <summary>Остановить опрос/таймер (вкладка «Подписка» скрыла блок QR — подписка уже активна).</summary>
+    public void Stop()
     {
         try
         {
@@ -66,6 +67,9 @@ public partial class PairQrViewModel : MyReactiveObject, ICloseable
         _cts?.Dispose();
         _cts = null;
     }
+
+    /// <summary>Кнопка «Обновить QR» из вкладки «Подписка»: новый код, новый таймер, новый опрос.</summary>
+    public void Refresh() => _ = StartAsync(_initialCode);
 
     private async Task StartAsync(string? code)
     {
@@ -152,7 +156,10 @@ public partial class PairQrViewModel : MyReactiveObject, ICloseable
             }
 
             ApplyCode(code, qrUrl.IsNotEmpty() ? qrUrl : null, ttl);
-            SetStatus("Откройте MozhnoVPN на телефоне → «Поделиться с устройством» → отсканируйте QR");
+            // Статус пустой: инструкция «Откройте приложение MozhnoVPN на телефоне и отсканируйте
+            // этот QR» — статичная подпись под QR (окно QR и вкладка «Подписка»), дублировать её
+            // в строке статуса не нужно (владелец 01.01.2027 17:20).
+            SetStatus(string.Empty);
             return true;
         }
         catch (OperationCanceledException)
@@ -288,7 +295,12 @@ public partial class PairQrViewModel : MyReactiveObject, ICloseable
         });
     }
 
-    private async Task OnReadyAsync(string subscriptionUrl, CancellationToken token)
+    /// <summary>
+    /// Добавить/обновить подписку MozhnoVPN в БД (по URL, с заголовком x-hwid).
+    /// Прежняя запись «MozhnoVPN» с другим URL переиспользуется — без дублей и старых серверов.
+    /// Возвращает Id подписки или null при ошибке.
+    /// </summary>
+    public static async Task<string?> EnsureSubItemAsync(string subscriptionUrl)
     {
         try
         {
@@ -297,10 +309,14 @@ public partial class PairQrViewModel : MyReactiveObject, ICloseable
                                                      && string.Equals(t.Url, subscriptionUrl, StringComparison.OrdinalIgnoreCase));
             if (existing is null)
             {
+                // Прежняя подписка MozhnoVPN (другой URL — например, старый тестовый период):
+                // переиспользуем её запись, чтобы не плодить дубли и не оставлять старые серверы.
+                var previous = subs?.FirstOrDefault(t => t.SubItemType == ESubItemType.Subscription
+                                                         && string.Equals(t.Remarks, "MozhnoVPN", StringComparison.OrdinalIgnoreCase));
                 var hwid = PcHwid.Get();
                 var subItem = new SubItem
                 {
-                    Id = string.Empty,
+                    Id = previous?.Id ?? string.Empty,
                     Remarks = "MozhnoVPN",
                     SubItemType = ESubItemType.Subscription,
                     Url = subscriptionUrl,
@@ -310,16 +326,34 @@ public partial class PairQrViewModel : MyReactiveObject, ICloseable
                 };
                 if (await ConfigDbHandler.AddSubItem(subItem) != 0)
                 {
-                    SetStatus("Не удалось сохранить подписку");
-                    OnUi(() => IsWaiting = false);
-                    return;
+                    return null;
                 }
                 subs = await ConfigDbQuery.SubItems();
                 existing = subs?.FirstOrDefault(t => t.SubItemType == ESubItemType.Subscription
                                                      && string.Equals(t.Url, subscriptionUrl, StringComparison.OrdinalIgnoreCase));
             }
+            return existing?.Id;
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(nameof(EnsureSubItemAsync), ex);
+            return null;
+        }
+    }
 
-            AddedSubId = existing?.Id;
+    private async Task OnReadyAsync(string subscriptionUrl, CancellationToken token)
+    {
+        try
+        {
+            var subId = await EnsureSubItemAsync(subscriptionUrl);
+            if (subId == null)
+            {
+                SetStatus("Не удалось сохранить подписку");
+                OnUi(() => IsWaiting = false);
+                return;
+            }
+
+            AddedSubId = subId;
             SetStatus("Подписка получена");
             OnUi(() =>
             {

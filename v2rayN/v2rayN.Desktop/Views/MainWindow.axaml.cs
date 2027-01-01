@@ -4,6 +4,7 @@ using DialogHostAvalonia;
 using v2rayN.Desktop.Base;
 using v2rayN.Desktop.Common;
 using v2rayN.Desktop.Manager;
+using System.Runtime.InteropServices;
 
 namespace v2rayN.Desktop.Views;
 
@@ -246,10 +247,46 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
 
     private void OnProgramStarted(object state, bool timeout)
     {
-        Dispatcher.UIThread.Post(() =>
-                ShowHideWindow(true),
-            DispatcherPriority.Default);
+        // Второй запуск MozhnoVPN.exe: показываем и поднимаем уже существующее окно
+        // (свернутое из трея — разворачиваем), второй процесс сразу выходит.
+        Dispatcher.UIThread.Post(BringToFront, DispatcherPriority.Default);
     }
+
+    /// <summary>Показать окно поверх остальных (в т.ч. из трея и из-под другого приложения).</summary>
+    public void BringToFront()
+    {
+        try
+        {
+            if (WindowState == WindowState.Minimized)
+            {
+                WindowState = WindowState.Normal;
+            }
+            ShowHideWindow(true);
+            Activate();
+            Focus();
+            if (OperatingSystem.IsWindows())
+            {
+                var hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+                if (hwnd != IntPtr.Zero)
+                {
+                    ShowWindow(hwnd, SwRestore);
+                    SetForegroundWindow(hwnd);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("MainWindow.BringToFront", ex);
+        }
+    }
+
+    private const int SwRestore = 9;
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
     private async Task DelegateSnackMsg(string content)
     {
@@ -421,6 +458,8 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     protected override void OnLoaded(object? sender, RoutedEventArgs e)
     {
         base.OnLoaded(sender, e);
+        // Всегда стартуем на вкладке «Подключение» (владелец 01.01.2027 17:35).
+        ShowTab(0);
         ApplyPlacement();
         if (_config.UiItem.AutoHideStartup)
         {

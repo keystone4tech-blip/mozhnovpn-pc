@@ -20,17 +20,31 @@ public static class MozhnoBrand
 
     private static readonly string[] Separators = [" · ", " • ", " | ", " / ", " — ", " – ", " - ", ", "];
 
-    public sealed record ServerLabel(string Flag, string Title, string City);
+    /// <summary>Флаг (эмодзи), название, город и 2-буквенный код страны для PNG-флага (или «_»).</summary>
+    public sealed record ServerLabel(string Flag, string Title, string City, string FlagCode = "_");
 
-    /// <summary>«🇳🇱 Нидерланды · Амстердам» → флаг, страна, город.</summary>
+    /// <summary>«🇳🇱 Нидерланды · Амстердам» → флаг, страна, город, код страны.</summary>
     public static ServerLabel SplitServer(string? remarks)
     {
         var raw = (remarks ?? string.Empty).Trim();
         var flag = string.Empty;
+        var flagCode = string.Empty;
         if (raw.Length >= 4 && IsRegionalIndicator(raw, 0) && IsRegionalIndicator(raw, 2))
         {
             flag = raw[..4];
+            flagCode = EmojiToCode(flag);
             raw = raw[4..].Trim();
+        }
+        // Панель отдаёт «FI Finland», «DE Germany» — код страны в начале строки.
+        if (flag.Length == 0 && raw.Length > 3 && char.IsUpper(raw[0]) && char.IsUpper(raw[1]) && raw[2] is ' ' or '-')
+        {
+            var candidate = $"{char.ToLowerInvariant(raw[0])}{char.ToLowerInvariant(raw[1])}";
+            if (KnownCodes.Contains(candidate))
+            {
+                flagCode = candidate;
+                flag = CodeToEmoji(candidate);
+                raw = raw[3..].Trim();
+            }
         }
         // Some panels give «Netherlands|Amsterdam» or «NL · Amsterdam».
         foreach (var sep in Separators)
@@ -44,21 +58,57 @@ public static class MozhnoBrand
                 {
                     if (flag.Length == 0)
                     {
-                        var code = FlagFromName(title);
+                        var code = CodeFromName(title);
                         if (code.Length > 0)
                         {
-                            flag = code;
+                            flagCode = code;
+                            flag = CodeToEmoji(code);
                         }
                     }
-                    return new ServerLabel(flag, title, tail);
+                    return new ServerLabel(flag, title, tail, flagCode.Length > 0 ? flagCode : "_");
                 }
             }
         }
         if (flag.Length == 0)
         {
-            flag = FlagFromName(raw);
+            var code = CodeFromName(raw);
+            if (code.Length > 0)
+            {
+                flagCode = code;
+                flag = CodeToEmoji(code);
+            }
         }
-        return new ServerLabel(flag, raw, string.Empty);
+        return new ServerLabel(flag, raw, string.Empty, flagCode.Length > 0 ? flagCode : "_");
+    }
+
+    private static string EmojiToCode(string emoji)
+    {
+        if (emoji.Length < 4)
+        {
+            return string.Empty;
+        }
+        var a = emoji[1] - '\uDDE6' + 'A';
+        var b = emoji[3] - '\uDDE6' + 'A';
+        if (a < 'A' || a > 'Z' || b < 'A' || b > 'Z')
+        {
+            return string.Empty;
+        }
+        return $"{a}{b}".ToLowerInvariant();
+    }
+
+    private static string CodeToEmoji(string code)
+    {
+        if (code.Length != 2)
+        {
+            return string.Empty;
+        }
+        var a = char.ToUpperInvariant(code[0]);
+        var b = char.ToUpperInvariant(code[1]);
+        if (a < 'A' || a > 'Z' || b < 'A' || b > 'Z')
+        {
+            return string.Empty;
+        }
+        return $"{(char)('\uD83C')}{(char)('\uDDE6' + (a - 'A'))}{(char)('\uD83C')}{(char)('\uDDE6' + (b - 'A'))}";
     }
 
     /// <summary>Региональный индикатор в UTF-16: суррогатная пара 0xD83C + 0xDDE6..0xDDFF.</summary>
@@ -68,51 +118,53 @@ public static class MozhnoBrand
         && s[i + 1] >= '\uDDE6'
         && s[i + 1] <= '\uDDFF';
 
-    private static readonly (string[] Keys, string Flag)[] FlagMap =
+    private static readonly (string[] Keys, string Code)[] FlagMap =
     [
-        (["нидерланд", "netherland", "holland", "nl"], "🇳🇱"),
-        (["герман", "german", "deutsch", "de"], "🇩🇪"),
-        (["финлянд", "finland", "fi"], "🇫🇮"),
-        (["швец", "sweden", "se"], "🇸🇪"),
-        (["турц", "turkey", "türkiye", "turkiye", "tr"], "🇹🇷"),
-        (["сша", "usa", "united states", "america", "us"], "🇺🇸"),
-        (["росс", "russia", "ru", "москв"], "🇷🇺"),
-        (["франц", "france", "fr"], "🇫🇷"),
-        (["великобритан", "англи", "united kingdom", "britain", "uk", "gb"], "🇬🇧"),
-        (["польш", "poland", "pl"], "🇵🇱"),
-        (["эстон", "estonia", "ee"], "🇪🇪"),
-        (["латв", "latvia", "lv"], "🇱🇻"),
-        (["литв", "lithuania", "lt"], "🇱🇹"),
-        (["казах", "kazakh", "kz"], "🇰🇿"),
-        (["япон", "japan", "jp"], "🇯🇵"),
-        (["сингапур", "singapore", "sg"], "🇸🇬"),
-        (["гонконг", "hong kong", "hk"], "🇭🇰"),
-        (["корея", "korea", "kr"], "🇰🇷"),
-        (["канад", "canada", "ca"], "🇨🇦"),
-        (["итал", "italy", "it"], "🇮🇹"),
-        (["испан", "spain", "es"], "🇪🇸"),
-        (["швейцар", "switzerland", "ch"], "🇨🇭"),
-        (["австр", "austria", "at"], "🇦🇹"),
-        (["чех", "czech", "cz"], "🇨🇿"),
-        (["румын", "romania", "ro"], "🇷🇴"),
-        (["болгар", "bulgaria", "bg"], "🇧🇬"),
-        (["серби", "serbia", "rs"], "🇷🇸"),
-        (["армен", "armenia", "am"], "🇦🇲"),
-        (["грузи", "georgia", "ge"], "🇬🇪"),
-        (["израил", "israel", "il"], "🇮🇱"),
-        (["оаэ", "эмират", "uae", "emirates", "ae"], "🇦🇪"),
-        (["индия", "india", "in"], "🇮🇳"),
-        (["австрал", "australia", "au"], "🇦🇺"),
-        (["бразил", "brazil", "br"], "🇧🇷"),
-        (["молдов", "moldova", "md"], "🇲🇩"),
-        (["беларус", "belarus", "by"], "🇧🇾"),
-        (["украин", "ukraine", "ua"], "🇺🇦"),
+        (["нидерланд", "netherland", "holland", "nl"], "nl"),
+        (["герман", "german", "deutsch", "de"], "de"),
+        (["финлянд", "finland", "fi"], "fi"),
+        (["швец", "sweden", "se"], "se"),
+        (["турц", "turkey", "türkiye", "turkiye", "tr"], "tr"),
+        (["сша", "usa", "united states", "america", "us"], "us"),
+        (["росс", "russia", "ru", "москв"], "ru"),
+        (["франц", "france", "fr"], "fr"),
+        (["великобритан", "англи", "united kingdom", "britain", "uk", "gb"], "gb"),
+        (["польш", "poland", "pl"], "pl"),
+        (["эстон", "estonia", "ee"], "ee"),
+        (["латв", "latvia", "lv"], "lv"),
+        (["литв", "lithuania", "lt"], "lt"),
+        (["казах", "kazakh", "kz"], "kz"),
+        (["япон", "japan", "jp"], "jp"),
+        (["сингапур", "singapore", "sg"], "sg"),
+        (["гонконг", "hong kong", "hk"], "hk"),
+        (["корея", "korea", "kr"], "kr"),
+        (["канад", "canada", "ca"], "ca"),
+        (["итал", "italy", "it"], "it"),
+        (["испан", "spain", "es"], "es"),
+        (["швейцар", "switzerland", "ch"], "ch"),
+        (["австр", "austria", "at"], "at"),
+        (["чех", "czech", "cz"], "cz"),
+        (["румын", "romania", "ro"], "ro"),
+        (["болгар", "bulgaria", "bg"], "bg"),
+        (["серби", "serbia", "rs"], "rs"),
+        (["армен", "armenia", "am"], "am"),
+        (["грузи", "georgia", "ge"], "ge"),
+        (["израил", "israel", "il"], "il"),
+        (["оаэ", "эмират", "uae", "emirates", "ae"], "ae"),
+        (["индия", "india", "in"], "in"),
+        (["австрал", "australia", "au"], "au"),
+        (["бразил", "brazil", "br"], "br"),
+        (["молдов", "moldova", "md"], "md"),
+        (["беларус", "belarus", "by"], "by"),
+        (["украин", "ukraine", "ua"], "ua"),
     ];
 
-    private static string FlagFromName(string name)
+    private static readonly HashSet<string> KnownCodes = FlagMap.Select(t => t.Code).ToHashSet();
+
+    private static string CodeFromName(string name)
     {
         var lower = name.ToLowerInvariant();
-        foreach (var (keys, flag) in FlagMap)
+        foreach (var (keys, code) in FlagMap)
         {
             foreach (var key in keys)
             {
@@ -120,12 +172,12 @@ public static class MozhnoBrand
                 {
                     if (lower == key)
                     {
-                        return flag;
+                        return code;
                     }
                 }
                 else if (lower.Contains(key, StringComparison.Ordinal))
                 {
-                    return flag;
+                    return code;
                 }
             }
         }
@@ -167,7 +219,7 @@ public static class MozhnoBrand
 
     public static string FormatPing(int delay) => delay switch
     {
-        <= 0 => "—",
+        <= 0 => string.Empty,
         _ => $"{delay} мс",
     };
 

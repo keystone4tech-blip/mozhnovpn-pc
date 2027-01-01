@@ -11,6 +11,9 @@ public class Global
     public const string MozhnoPrivacyUrl = "https://lk.mozhnovpn.tech/app/privacy";
     public const string MozhnoSourceUrl = "https://github.com/keystone4tech-blip/mozhnovpn-pc";
     public const string MozhnoAppManifestUrl = "https://lk.mozhnovpn.tech/app/win/latest.json";
+
+    /// <summary>Общее имя события одного экземпляра (Windows): Global-неймспейс — общий для папок и прав.</summary>
+    public const string MozhnoSingleInstanceEvent = @"Global\MozhnoVPN_single_instance_evt";
     public const string GithubUrl = "https://github.com";
     public const string GithubApiUrl = "https://api.github.com/repos";
     public const string GeoUrl = "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/{0}.dat";

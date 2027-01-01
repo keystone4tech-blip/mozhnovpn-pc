@@ -112,7 +112,9 @@ public class CoreManager
 
         if (_processService != null)
         {
-            await UpdateFunc(true, $"{node.GetSummary()}");
+            // Только в лог: всплывающий тост «[VLESS] FI Finland (…:8443)» при подключении
+            // не нужен (владелец 01.01.2027 17:25). Ошибки/предупреждения — notify=true.
+            await UpdateFunc(false, $"{node.GetSummary()}");
         }
     }
 
