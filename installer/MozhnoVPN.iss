@@ -133,15 +133,20 @@ begin
   end;
 end;
 
-procedure InitializeWizard;
+// При входе на страницу выбора папки (только интерактивный мастер, не /SILENT) — если на диске
+// по умолчанию мало места, сразу подставляем папку на другом диске (напр. D:\MozhnoVPN).
+procedure CurPageChanged(CurPageID: Integer);
 var
   cand: String;
 begin
-  if FreeMB(WizardForm.DirEdit.Text) < NeedMB then
+  if (CurPageID = wpSelectDir) and (not WizardSilent) then
   begin
-    cand := BestOtherDrive(WizardForm.DirEdit.Text);
-    if cand <> '' then
-      WizardForm.DirEdit.Text := cand;
+    if FreeMB(WizardDirValue) < NeedMB then
+    begin
+      cand := BestOtherDrive(WizardDirValue);
+      if cand <> '' then
+        WizardForm.DirEdit.Text := cand;
+    end;
   end;
 end;
 

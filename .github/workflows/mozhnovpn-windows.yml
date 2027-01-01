@@ -180,11 +180,30 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "signtool failed: $LASTEXITCODE" }
           Remove-Item -Force $pfx
 
+      - name: Upload installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: MozhnoVPN-Setup
+          path: dist/MozhnoVPN-Setup-${{ steps.ver.outputs.version }}.exe
+          if-no-files-found: error
+
       - name: Smoke test installer (silent install, upgrade, uninstall)
+        timeout-minutes: 12
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $ver = '${{ steps.ver.outputs.version }}'
+          function RunSetup([string]$exe, [string[]]$argList, [int]$timeoutSec = 150) {
+            $p = Start-Process -FilePath $exe -ArgumentList $argList -PassThru
+            if (-not $p.WaitForExit($timeoutSec * 1000)) {
+              $lg = Get-ChildItem $env:TEMP -Filter 'Setup Log*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+              if ($lg) { Get-Content $lg.FullName -Tail 40 | ForEach-Object { Write-Host $_ } }
+              try { $p.Kill() } catch {}
+              throw "timeout ${timeoutSec}s: $exe"
+            }
+            Write-Host "exit=$($p.ExitCode) ($exe $($argList -join ' '))"
+            return $p.ExitCode
+          }
           $setup = (Resolve-Path "dist/MozhnoVPN-Setup-$ver.exe").Path
           $dir = Join-Path $env:LOCALAPPDATA 'MozhnoVPN'
           $appId = '{7E2C4B1A-9D3F-4A6E-B5C8-1F0A2D3E4C57}_is1'
@@ -195,8 +214,8 @@ jobs:
           if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
 
           # 1) Тихая установка
-          $p = Start-Process -FilePath $setup -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
+          $rc = RunSetup $setup @('/SILENT','/SUPPRESSMSGBOXES','/NORESTART')
+          if ($rc -ne 0) { throw "installer exit code $rc" }
           foreach ($f in @('MozhnoVPN.exe','AmazTool.exe','bin\xray\xray.exe','bin\xray\wintun.dll','bin\geoip.dat','bin\geosite.dat','bin\EnableLoopback.exe','unins000.exe')) {
             if (-not (Test-Path (Join-Path $dir $f))) { throw "missing after install: $f" }
           }
@@ -217,15 +236,15 @@ jobs:
           New-Item -ItemType Directory -Force -Path (Join-Path $dir 'guiConfigs') | Out-Null
           Set-Content -Path (Join-Path $dir 'guiConfigs\guiNConfig.json') -Value '{"marker":"keep-me"}' -Encoding UTF8
           Set-Content -Path (Join-Path $dir 'guiConfigs\hwid.txt') -Value ('a' * 64) -Encoding ASCII
-          $p = Start-Process -FilePath $setup -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "upgrade exit code $($p.ExitCode)" }
+          $rc = RunSetup $setup @('/SILENT','/SUPPRESSMSGBOXES','/NORESTART')
+          if ($rc -ne 0) { throw "upgrade exit code $rc" }
           $cfg = Get-Content (Join-Path $dir 'guiConfigs\guiNConfig.json') -Raw
           if ($cfg -notmatch 'keep-me') { throw 'guiConfigs\guiNConfig.json lost on upgrade' }
           if ((Get-Content (Join-Path $dir 'guiConfigs\hwid.txt') -Raw).Trim() -ne ('a' * 64)) { throw 'hwid.txt lost on upgrade' }
           "upgrade: guiConfigs preserved"
 
           # 3) Деинсталляция
-          $u = Start-Process -FilePath (Join-Path $dir 'unins000.exe') -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          $rc = RunSetup (Join-Path $dir 'unins000.exe') @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART')
           for ($i = 0; $i -lt 60 -and (Test-Path (Join-Path $dir 'MozhnoVPN.exe')); $i++) { Start-Sleep -Seconds 1 }
           if (Test-Path (Join-Path $dir 'MozhnoVPN.exe')) { throw 'MozhnoVPN.exe still present after uninstall' }
           if (Test-Path $startLnk) { throw 'Start Menu shortcut still present after uninstall' }
@@ -237,9 +256,3 @@ jobs:
           "uninstall: app removed, shortcuts/registry cleaned, guiConfigs kept"
           "SMOKE TEST OK"
 
-      - name: Upload installer
-        uses: actions/upload-artifact@v7
-        with:
-          name: MozhnoVPN-Setup
-          path: dist/MozhnoVPN-Setup-${{ steps.ver.outputs.version }}.exe
-          if-no-files-found: error
