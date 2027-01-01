@@ -219,7 +219,7 @@ public partial class HomeView : UserControl
         txtNoServers.Text = noSub || info.IsExpired
             ? "У вас нет активной подписки.\nНажмите «Подключить по QR-коду» или активируйте тестовый период."
             : "Серверов пока нет.\nОбновите подписку во вкладке «Подписка».";
-        txtLocations.Text = items.Count > 0 ? $"{items.Count} локаций" : string.Empty;
+        txtLocations.Text = items.Count > 0 ? $"{items.Count} {MozhnoBrand.LocationsWord(items.Count)}" : string.Empty;
 
         foreach (var model in items)
         {

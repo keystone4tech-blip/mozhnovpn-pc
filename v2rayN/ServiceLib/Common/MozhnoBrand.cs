@@ -257,6 +257,22 @@ public static class MozhnoBrand
         return st == "active" && daysLeft <= 3;
     }
 
+    /// <summary>«1 локация» / «4 локации» / «5 локаций».</summary>
+    public static string LocationsWord(int n)
+    {
+        var mod10 = n % 10;
+        var mod100 = n % 100;
+        if (mod10 == 1 && mod100 != 11)
+        {
+            return "локация";
+        }
+        if (mod10 is >= 2 and <= 4 && mod100 is < 12 or > 14)
+        {
+            return "локации";
+        }
+        return "локаций";
+    }
+
     public static string DaysWord(int n)
     {
         var mod10 = n % 10;
