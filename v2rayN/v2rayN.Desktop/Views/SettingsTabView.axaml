@@ -214,10 +214,7 @@
                             Height="40"
                             Source="/Assets/shield_cutout.png"
                             Stretch="Uniform" />
-                        <TextBlock VerticalAlignment="Center" FontSize="20" FontWeight="ExtraBold">
-                            <Run Foreground="{DynamicResource SemiColorText0}" Text="Mozhno" />
-                            <Run Foreground="#FEC901" Text="VPN" />
-                        </TextBlock>
+                        <TextBlock VerticalAlignment="Center" FontSize="20" FontWeight="ExtraBold"><Run Foreground="{DynamicResource SemiColorText0}" Text="Mozhno" /><Run Foreground="#FEC901" Text="VPN" /></TextBlock>
                     </StackPanel>
                     <TextBlock
                         x:Name="txtVersion"
