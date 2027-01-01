@@ -1,4 +1,4 @@
-; MozhnoVPN — установщик для Windows (Inno Setup 6, бесплатный)
+﻿; MozhnoVPN — установщик для Windows (Inno Setup 6, бесплатный)
 ;
 ; Сборка (локально или в CI, шаг «Build installer» workflow mozhnovpn-windows.yml):
 ;   1) приложение собрано в ..\dist\app  (MozhnoVPN.exe, AmazTool.exe, bin\xray, geoip.dat, geosite.dat, ...)
@@ -90,9 +90,9 @@ Filename: "{app}\{#MyAppExeName}"; Description: "Запустить {#MyAppName}
 Type: filesandordirs; Name: "{app}\guiTemps"
 
 [Code]
-; Проверка свободного места. По умолчанию ставим в %LOCALAPPDATA%\MozhnoVPN (диск C:), но если на нём
-; меньше ~350 МБ свободно (например, на ноутбуке владельца C: забит под ноль), предлагаем/подставляем
-; папку на другом фиксированном диске с достаточным местом (например, D:\MozhnoVPN).
+// Проверка свободного места. По умолчанию ставим в %LOCALAPPDATA%\MozhnoVPN (диск C:), но если на нём
+// меньше ~350 МБ свободно (например, на ноутбуке владельца C: забит под ноль), предлагаем/подставляем
+// папку на другом фиксированном диске с достаточным местом (например, D:\MozhnoVPN).
 const
   NeedMB = 350;
 
@@ -113,15 +113,16 @@ end;
 function BestOtherDrive(const CurDir: String): String;
 var
   i: Integer;
-  root, curRoot: String;
+  Drives, root, curRoot: String;
   a, t, f, bestFree: Int64;
 begin
   Result := '';
   bestFree := 0;
+  Drives := 'CDEFGHIJKLMNOPQRSTUVWXYZ';
   curRoot := Copy(CurDir, 1, 2);
-  for i := Ord('C') to Ord('Z') do
+  for i := 1 to Length(Drives) do
   begin
-    root := Chr(i) + ':\';
+    root := Copy(Drives, i, 1) + ':\';
     if CompareText(Copy(root, 1, 2), curRoot) <> 0 then
       if (GetDriveTypeW(root) = 3) and GetDiskFreeSpaceExW(root, a, t, f) then
         if (a div (1024 * 1024) >= NeedMB) and (a > bestFree) then
