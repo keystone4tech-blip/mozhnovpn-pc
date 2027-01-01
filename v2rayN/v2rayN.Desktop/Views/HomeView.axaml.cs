@@ -936,7 +936,7 @@ public partial class HomeView : UserControl
         {
             txtSubTitle.Text = "У вас нет активной подписки";
             pgTraffic.IsVisible = false;
-            pgTraffic.Value = 0;
+            pgTraffic.SetFraction(0);
             txtSubDevices.IsVisible = false;
             txtSubDevices.Text = string.Empty;
             btnRenew.IsVisible = false;
@@ -965,7 +965,7 @@ public partial class HomeView : UserControl
             txtSubTitle.Text = info.Status == "blocked" ? "Подписка заблокирована" : "Загружаем данные подписки…";
             txtSubHint.IsVisible = false;
             pgTraffic.IsVisible = false;
-            pgTraffic.Value = 0;
+            pgTraffic.SetFraction(0);
             txtSubDevices.IsVisible = false;
             txtSubDevices.Text = string.Empty;
             btnRenew.IsVisible = false;
@@ -975,11 +975,11 @@ public partial class HomeView : UserControl
 
         if (info.IsExpired)
         {
-            txtSubTitle.Text = "Подписка закончилась";
+            txtSubTitle.Text = MozhnoSubscriptionSummary.ExpiredTitle;
             txtSubHint.IsVisible = true;
             txtSubHint.Text = "Доступ к серверам приостановлен. Продлите подписку или подключите новую по QR-коду с телефона.";
             pgTraffic.IsVisible = false;
-            pgTraffic.Value = 0;
+            pgTraffic.SetFraction(0);
             txtSubDevices.IsVisible = false;
             txtSubDevices.Text = string.Empty;
             btnRenew.IsVisible = true;
@@ -987,15 +987,17 @@ public partial class HomeView : UserControl
             return;
         }
 
-        var words = MozhnoBrand.DaysWord(info.DaysLeft);
-        var traffic = info.TrafficLimitGb > 0
-            ? $" · {MozhnoBrand.FormatTraffic(info.TrafficUsedGb)} из {MozhnoBrand.FormatTraffic(info.TrafficLimitGb)}"
-            : " · безлимит";
-        var prefix = info.IsTrial ? "Пробный период" : "Осталось";
-        txtSubTitle.Text = $"{prefix} {info.DaysLeft} {words}{traffic}";
+        // Формат как на ТВ (TvSubscriptionSummarySpec, владелец 01.01.2027 18:22):
+        // «Осталось 277 дней  ·  использовано 5,7 ГБ · безлимит» / «… использовано 43,7 ГБ из 100 ГБ».
+        // Данные — ровно из bootstrap (traffic_used_gb / traffic_limit_gb панели Remnawave).
+        var summary = MozhnoSubscriptionSummary.Summary(
+            info.DaysLeft, false, info.TrafficUsedGb, info.TrafficLimitGb);
+        txtSubTitle.Text = summary.Length > 0
+            ? summary
+            : info.IsTrial ? "Пробный период" : "Подписка активна";
         txtSubHint.IsVisible = false;
         pgTraffic.IsVisible = true;
-        pgTraffic.Value = MozhnoBrand.TrafficFraction(info.TrafficUsedGb, info.TrafficLimitGb);
+        pgTraffic.SetFraction(MozhnoBrand.TrafficFraction(info.TrafficUsedGb, info.TrafficLimitGb));
         txtSubDevices.IsVisible = true;
         var used = info.DevicesUsed.HasValue ? info.DevicesUsed.Value.ToString() : "?";
         txtSubDevices.Text = info.DeviceLimit > 0

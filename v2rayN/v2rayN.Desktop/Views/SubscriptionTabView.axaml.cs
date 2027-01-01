@@ -105,6 +105,8 @@ public partial class SubscriptionTabView : UserControl
                 : "Загружаем данные подписки…";
             txtSummary.Text = string.Empty;
             txtExpires.Text = string.Empty;
+            pgTraffic.IsVisible = false;
+            pgTraffic.SetFraction(0);
             txtDevices.Text = "Устройств: —";
             btnRenew.IsVisible = false;
             return;
@@ -112,21 +114,27 @@ public partial class SubscriptionTabView : UserControl
 
         if (info.IsExpired)
         {
-            txtTitle.Text = "Подписка закончилась";
+            txtTitle.Text = MozhnoSubscriptionSummary.ExpiredTitle;
             txtBody.Text = "Доступ к серверам приостановлен. Продлите подписку или добавьте новую — отсканируйте QR справа в приложении MozhnoVPN на телефоне.";
             txtSummary.Text = string.Empty;
             txtExpires.Text = string.Empty;
+            pgTraffic.IsVisible = false;
+            pgTraffic.SetFraction(0);
             btnRenew.IsVisible = true;
         }
         else
         {
             txtTitle.Text = info.IsTrial ? "Пробный период" : "Подписка активна";
             txtBody.Text = "Серверы доступны. Продлите подписку заранее, чтобы не потерять доступ.";
-            var days = MozhnoBrand.DaysWord(info.DaysLeft);
-            var traffic = info.TrafficLimitGb > 0
-                ? $"{MozhnoBrand.FormatTraffic(info.TrafficUsedGb)} из {MozhnoBrand.FormatTraffic(info.TrafficLimitGb)}"
-                : "трафик безлимитный";
-            txtSummary.Text = $"Осталось {info.DaysLeft} {days} · {traffic}";
+            // Формат как на ТВ (TvSubscriptionSummarySpec, владелец 01.01.2027 18:22):
+            // «Осталось 277 дней  ·  использовано 5,7 ГБ · безлимит» /
+            // «… использовано 43,7 ГБ из 100 ГБ». Данные — ровно из bootstrap (used/total Remnawave).
+            txtSummary.Text = MozhnoSubscriptionSummary.Summary(
+                info.DaysLeft, false, info.TrafficUsedGb, info.TrafficLimitGb);
+            // Шкала: заполнение used/total при лимите, пустая дорожка при безлимите
+            // (высота одна и та же — вёрстка не прыгает между лимитом и безлимитом).
+            pgTraffic.IsVisible = true;
+            pgTraffic.SetFraction(MozhnoBrand.TrafficFraction(info.TrafficUsedGb, info.TrafficLimitGb));
             var expire = MozhnoBrand.FormatExpire(info.ExpiresAt);
             txtExpires.Text = expire.Length > 0 ? $"Действует до {expire}" : string.Empty;
             btnRenew.IsVisible = MozhnoBrand.ShowRenew(info.Status, info.IsTrial, info.DaysLeft);

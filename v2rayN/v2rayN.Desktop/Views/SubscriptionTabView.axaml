@@ -1,6 +1,7 @@
 <UserControl
     x:Class="v2rayN.Desktop.Views.SubscriptionTabView"
     xmlns="https://github.com/avaloniaui"
+    xmlns:views="using:v2rayN.Desktop.Views"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid x:Name="rootGrid" ColumnDefinitions="*,18,330">
         <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Disabled">
@@ -29,6 +30,9 @@
                             FontSize="16"
                             FontWeight="Bold"
                             Foreground="{DynamicResource SemiColorLink}" />
+                        <views:TrafficScale
+                            x:Name="pgTraffic"
+                            IsVisible="False" />
                         <TextBlock
                             x:Name="txtExpires"
                             FontSize="13"

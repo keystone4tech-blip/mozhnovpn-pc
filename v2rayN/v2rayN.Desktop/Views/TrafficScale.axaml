@@ -1,0 +1,18 @@
+<UserControl
+    x:Class="v2rayN.Desktop.Views.TrafficScale"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Тонкая шкала трафика (как полоса 4dp на ТВ): золотое заполнение used/total поверх
+         дорожки. Без лимита заполнение пустое — шкала просто дорожка без деления. -->
+    <Grid x:Name="scaleRoot" Height="6" ColumnDefinitions="0*,1*">
+        <Border
+            Grid.ColumnSpan="2"
+            Background="{DynamicResource SemiColorBackground3}"
+            CornerRadius="3" />
+        <Border
+            x:Name="fill"
+            Grid.Column="0"
+            Background="#FEC901"
+            CornerRadius="3" />
+    </Grid>
+</UserControl>
