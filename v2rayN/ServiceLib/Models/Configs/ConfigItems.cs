@@ -92,6 +92,8 @@ public class UIItem
     public string CurrentLanguage { get; set; }
     public bool LanguageRuDefaultApplied { get; set; }
     public bool Hide2TrayDefaultApplied { get; set; }
+    /// <summary>В списке серверов ПК выбран «⚡ Авто (все сервера)»: подключаться к лучшему по пингу.</summary>
+    public bool AutoServer { get; set; }
     public string CurrentFontFamily { get; set; }
     public int CurrentFontSize { get; set; }
     public bool EnableDragDropSort { get; set; }

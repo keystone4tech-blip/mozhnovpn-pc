@@ -37,7 +37,13 @@ public partial class HomeView : UserControl
 
     private static readonly Dictionary<string, Bitmap?> FlagCache = new();
 
+    /// <summary>Ключ строки «⚡ Авто (все сервера)» (не совпадает ни с одним IndexId сервера).</summary>
+    private const string AutoRowId = "__auto__";
+
     private readonly Dictionary<string, RowUi> _rows = new();
+    private RowUi? _autoRow;
+    private bool _autoBusy;
+    private DateTime _autoSinceUtc = DateTime.UtcNow;
     private readonly DispatcherTimer _timer;
     private readonly DispatcherTimer _anim;
     private readonly DateTime _animStart = DateTime.UtcNow;
@@ -119,6 +125,7 @@ public partial class HomeView : UserControl
     private async Task InitAsync()
     {
         MozhnoAccountService.LoadCache();
+        _autoSinceUtc = DateTime.UtcNow;
         UpdateSubCard();
         RebuildRows();
         _timer.Start();
@@ -157,6 +164,7 @@ public partial class HomeView : UserControl
         UpdateStatus();
         UpdateSelected();
         UpdateSubCard();
+        _ = EnsureAutoServerAsync();
     }
 
     private string BuildSignature()
@@ -211,6 +219,7 @@ public partial class HomeView : UserControl
         }
         serversPanel.Children.Clear();
         _rows.Clear();
+        _autoRow = null;
 
         var items = _vm.ProfilesViewModel.ProfileItems.OrderBy(x => x.Sort).ToList();
         var info = MozhnoAccountService.Current;
@@ -221,6 +230,13 @@ public partial class HomeView : UserControl
             : "Серверов пока нет.\nОбновите подписку во вкладке «Подписка».";
         txtLocations.Text = items.Count > 0 ? $"{items.Count} {MozhnoBrand.LocationsWord(items.Count)}" : string.Empty;
 
+        // «⚡ Авто (все сервера)» — первой строкой списка (как на ТВ), в счётчик локаций не входит.
+        if (items.Count > 0)
+        {
+            _autoRow = BuildAutoRow();
+            serversPanel.Children.Add(_autoRow.Root);
+        }
+
         foreach (var model in items)
         {
             var ui = BuildRow(model);
@@ -229,6 +245,75 @@ public partial class HomeView : UserControl
         }
         RefreshRows();
         UpdateSelected();
+    }
+
+    /// <summary>Строка «⚡ Авто (все сервера)»: без флага, с подписью выбранного лучшего сервера.</summary>
+    private RowUi BuildAutoRow()
+    {
+        var title = new TextBlock
+        {
+            Text = MozhnoAutoServer.RowTitle,
+            FontSize = 14,
+            FontWeight = FontWeight.SemiBold,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+        title.Classes.Add("rowTitle");
+
+        var hint = new TextBlock
+        {
+            Text = MozhnoAutoServer.RowHint,
+            FontSize = 12,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+        hint.Classes.Add("rowCity");
+
+        var texts = new StackPanel
+        {
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            Spacing = 1,
+        };
+        texts.Children.Add(title);
+        texts.Children.Add(hint);
+        Grid.SetColumn(texts, 1);
+
+        var ping = new TextBlock
+        {
+            Text = string.Empty,
+            FontSize = 13,
+            FontWeight = FontWeight.SemiBold,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+            MinWidth = 58,
+            TextAlignment = TextAlignment.Right,
+        };
+        Grid.SetColumn(ping, 3);
+
+        var grid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("36,*,Auto,Auto"),
+        };
+        grid.Children.Add(texts);
+        grid.Children.Add(ping);
+
+        var root = new Border { Child = grid };
+        root.Classes.Add("row");
+
+        var ui = new RowUi
+        {
+            IndexId = AutoRowId,
+            Root = root,
+            Title = title,
+            City = hint,
+            Ping = ping,
+        };
+        root.PointerPressed += async (_, e) =>
+        {
+            if (e.GetCurrentPoint(root).Properties.IsLeftButtonPressed)
+            {
+                await SelectAutoRowAsync();
+            }
+        };
+        return ui;
     }
 
     private RowUi BuildRow(ProfileItemModel model)
@@ -345,12 +430,28 @@ public partial class HomeView : UserControl
             return;
         }
         var items = _vm.ProfilesViewModel.ProfileItems;
-        var bestId = items
-            .Where(x => x.Delay > 0)
-            .OrderBy(x => x.Delay)
-            .Select(x => x.IndexId)
-            .FirstOrDefault();
+        var bestId = MozhnoAutoServer.PickBestModel(items);
         var activeId = ConfigTextHandler.Config.IndexId;
+        var auto = AutoModeOn();
+
+        if (_autoRow != null)
+        {
+            var bestModel = bestId != null ? items.FirstOrDefault(x => x.IndexId == bestId) : null;
+            if (bestModel != null)
+            {
+                var bestLabel = MozhnoBrand.SplitServer(bestModel.Remarks);
+                var bestCity = bestLabel.City.Length > 0 ? " · " + bestLabel.City : string.Empty;
+                _autoRow.City.Text = $"Лучший: {bestLabel.Title}{bestCity}";
+                _autoRow.Ping.Text = MozhnoBrand.FormatPing(bestModel.Delay);
+                _autoRow.Ping.Foreground = PingBrush(bestModel.Delay);
+            }
+            else
+            {
+                _autoRow.City.Text = MozhnoAutoServer.RowHint;
+                _autoRow.Ping.Text = string.Empty;
+            }
+            SetRowSelected(_autoRow.Root, auto);
+        }
 
         foreach (var model in items)
         {
@@ -370,31 +471,73 @@ public partial class HomeView : UserControl
 
             var delay = model.Delay;
             ui.Ping.Text = MozhnoBrand.FormatPing(delay);
-            ui.Ping.Foreground = MozhnoBrand.PingToneOf(delay) switch
-            {
-                MozhnoBrand.PingTone.Good => GreenBrush,
-                MozhnoBrand.PingTone.Mid => AccentBrush(),
-                MozhnoBrand.PingTone.Bad => PingRedBrush,
-                _ => MutedBrush,
-            };
+            ui.Ping.Foreground = PingBrush(delay);
             ui.Badge.IsVisible = model.IndexId == bestId && model.Delay > 0;
 
-            var selected = model.IndexId == activeId;
-            if (selected)
-            {
-                if (!ui.Root.Classes.Contains("selected"))
-                {
-                    ui.Root.Classes.Add("selected");
-                }
-            }
-            else
-            {
-                ui.Root.Classes.Remove("selected");
-            }
+            // В режиме «Авто» золотая рамка — на строке «Авто», а не на сервере.
+            SetRowSelected(ui.Root, !auto && model.IndexId == activeId);
         }
     }
 
+    private static IBrush PingBrush(int delay) => MozhnoBrand.PingToneOf(delay) switch
+    {
+        MozhnoBrand.PingTone.Good => GreenBrush,
+        MozhnoBrand.PingTone.Mid => AccentBrush(),
+        MozhnoBrand.PingTone.Bad => PingRedBrush,
+        _ => MutedBrush,
+    };
+
+    private static void SetRowSelected(Border root, bool selected)
+    {
+        if (selected)
+        {
+            if (!root.Classes.Contains("selected"))
+            {
+                root.Classes.Add("selected");
+            }
+        }
+        else
+        {
+            root.Classes.Remove("selected");
+        }
+    }
+
+    private static bool AutoModeOn() => ConfigTextHandler.Config.UiItem?.AutoServer == true;
+
+    /// <summary>Запомнить выбор «Авто» в guiNConfig.json — чтобы он сохранялся после перезапуска.</summary>
+    private async Task SetAutoModeAsync(bool on)
+    {
+        var ui = ConfigTextHandler.Config.UiItem;
+        if (ui == null || ui.AutoServer == on)
+        {
+            return;
+        }
+        ui.AutoServer = on;
+        _autoSinceUtc = DateTime.UtcNow;
+        await ConfigTextHandler.SaveConfig();
+    }
+
     private async Task SelectRowAsync(string indexId)
+    {
+        if (_vm == null)
+        {
+            return;
+        }
+        var model = _vm.ProfilesViewModel.ProfileItems.FirstOrDefault(x => x.IndexId == indexId);
+        if (model == null)
+        {
+            return;
+        }
+        // Ручной выбор сервера выключает режим «Авто».
+        await SetAutoModeAsync(false);
+        await ApplyServerAsync(indexId);
+        _lastSignature = string.Empty;
+        RefreshRows();
+        UpdateSelected();
+    }
+
+    /// <summary>Переключить активный сервер (и перезапустить ядро, если оно запущено).</summary>
+    private async Task ApplyServerAsync(string indexId)
     {
         if (_vm == null)
         {
@@ -417,18 +560,125 @@ public partial class HomeView : UserControl
             await _vm.ProfilesViewModel.RefreshServers();
         }
         _lastSignature = string.Empty;
+    }
+
+    /// <summary>Клик по «⚡ Авто (все сервера)»: включить «Авто» и подключиться к лучшему по пингу.</summary>
+    private async Task SelectAutoRowAsync()
+    {
+        if (_vm == null || _autoBusy)
+        {
+            return;
+        }
+        _autoBusy = true;
+        try
+        {
+            await SetAutoModeAsync(true);
+            var items = _vm.ProfilesViewModel.ProfileItems;
+            var bestId = MozhnoAutoServer.PickBestModel(items);
+            if (bestId == null)
+            {
+                // Пингов ещё нет — запускаем замер, ждём первый круг и выбираем лучший.
+                _ = MaybeStartPingAsync(force: true);
+                bestId = await WaitBestAsync();
+            }
+            if (bestId != null)
+            {
+                await ApplyServerAsync(bestId);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("HomeView.SelectAuto", ex);
+        }
+        finally
+        {
+            _autoBusy = false;
+        }
         RefreshRows();
+        UpdateStatus();
         UpdateSelected();
     }
 
-    private async Task MaybeStartPingAsync()
+    /// <summary>Ждём первый круг замеров пингов (все серверы или до 8 с), затем отдаём лучший.</summary>
+    private async Task<string?> WaitBestAsync()
     {
-        if (_vm == null || _pingRequested)
+        if (_vm == null)
+        {
+            return null;
+        }
+        var start = DateTime.UtcNow;
+        while (DateTime.UtcNow - start < TimeSpan.FromSeconds(20))
+        {
+            await Task.Delay(400);
+            var items = _vm.ProfilesViewModel.ProfileItems;
+            if (items.Count == 0)
+            {
+                return null;
+            }
+            var best = MozhnoAutoServer.PickBestModel(items);
+            if (best == null)
+            {
+                continue;
+            }
+            if (MozhnoAutoServer.AllMeasured(items) || DateTime.UtcNow - start > TimeSpan.FromSeconds(8))
+            {
+                return best;
+            }
+        }
+        return MozhnoAutoServer.PickBestModel(_vm.ProfilesViewModel.ProfileItems);
+    }
+
+    /// <summary>
+    /// В режиме «Авто» держим активным лучший по пингу сервер: как только пришли замеры —
+    /// переключаемся на лучшего (пока идут замеры, ждём до 10 с, чтобы не дёргать ядро).
+    /// </summary>
+    private async Task EnsureAutoServerAsync()
+    {
+        if (_vm == null || _autoBusy || !AutoModeOn())
         {
             return;
         }
         var items = _vm.ProfilesViewModel.ProfileItems;
-        if (items.Count == 0 || items.Any(x => x.Delay > 0))
+        if (items.Count == 0)
+        {
+            return;
+        }
+        var bestId = MozhnoAutoServer.PickBestModel(items);
+        if (bestId == null)
+        {
+            return;
+        }
+        if (DateTime.UtcNow - _autoSinceUtc < TimeSpan.FromSeconds(10) && !MozhnoAutoServer.AllMeasured(items))
+        {
+            return;
+        }
+        if (bestId == ConfigTextHandler.Config.IndexId)
+        {
+            return;
+        }
+        _autoBusy = true;
+        try
+        {
+            await ApplyServerAsync(bestId);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("HomeView.AutoSwitch", ex);
+        }
+        finally
+        {
+            _autoBusy = false;
+        }
+    }
+
+    private async Task MaybeStartPingAsync(bool force = false)
+    {
+        if (_vm == null || (_pingRequested && !force))
+        {
+            return;
+        }
+        var items = _vm.ProfilesViewModel.ProfileItems;
+        if (items.Count == 0 || (!force && items.Any(x => x.Delay > 0)))
         {
             return;
         }
