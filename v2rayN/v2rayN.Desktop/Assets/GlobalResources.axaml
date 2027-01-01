@@ -20,7 +20,7 @@
     <Thickness x:Key="Margin8">8</Thickness>
 
     <ResourceDictionary.ThemeDictionaries>
-        <ResourceDictionary x:Key="Default">Default
+        <ResourceDictionary x:Key="Default">
             <!-- Dark (graphite + gold) — also used when the theme variant is unset -->
             <SolidColorBrush x:Key="SemiColorPrimary" Color="#FEC901" />
             <SolidColorBrush x:Key="SemiColorPrimaryPointerover" Color="#FFD84D" />
@@ -367,7 +367,7 @@
             <SolidColorBrush x:Key="DataGridRowGroupHeaderBackground" Color="#161616" />
             <SolidColorBrush x:Key="DataGridRowGroupHeaderCurrentBorderBrush" Color="#303030" />
         </ResourceDictionary>
-        <ResourceDictionary x:Key="Dark">Dark
+        <ResourceDictionary x:Key="Dark">
             <!-- Dark (graphite + gold) -->
             <SolidColorBrush x:Key="SemiColorPrimary" Color="#FEC901" />
             <SolidColorBrush x:Key="SemiColorPrimaryPointerover" Color="#FFD84D" />
@@ -714,7 +714,7 @@
             <SolidColorBrush x:Key="DataGridRowGroupHeaderBackground" Color="#161616" />
             <SolidColorBrush x:Key="DataGridRowGroupHeaderCurrentBorderBrush" Color="#303030" />
         </ResourceDictionary>
-        <ResourceDictionary x:Key="Light">Light
+        <ResourceDictionary x:Key="Light">
             <!-- Light (#F8FAFC + gold) -->
             <SolidColorBrush x:Key="SemiColorPrimary" Color="#FEC901" />
             <SolidColorBrush x:Key="SemiColorPrimaryPointerover" Color="#FFD84D" />
