@@ -54,6 +54,7 @@ public partial class CheckUpdateViewModel : MyReactiveObject
         }
 
         var models = CoreInfoManager.Instance.GetCheckUpdateCoreTypes()
+                        .Where(t => t == _v2rayN)
                         .Select(t => GetCheckUpdateModel(t))
                         .ToList();
 

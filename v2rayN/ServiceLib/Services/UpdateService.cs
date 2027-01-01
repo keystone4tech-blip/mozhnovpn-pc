@@ -127,6 +127,12 @@ public class UpdateService(DownloadService downloadService, Config config, Func<
         var msgs = new List<string>();
         foreach (var type in CoreInfoManager.Instance.GetCheckUpdateCoreTypes())
         {
+            // MozhnoVPN: cores (xray + geo) ship with the app, only the app itself is checked
+            if (type != ECoreType.v2rayN)
+            {
+                continue;
+            }
+
             if (!(_config.CheckUpdateItem.SelectedCoreTypes?.Contains(type.ToString()) ?? true))
             {
                 continue;
