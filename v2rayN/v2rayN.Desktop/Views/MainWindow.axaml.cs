@@ -547,6 +547,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     private const double DesignHeight = 780;
     private const double DesignMinWidth = 940;
     private const double DesignMinHeight = 620;
+    private const double ScreenMargin = 40; // обязательный зазор до края экрана, DIP
     private bool _screenHooked;
 
     /// <summary>
@@ -576,14 +577,16 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     }
 
     /// <summary>
-    /// Окно всегда влезает в рабочую область экрана С УЧЁТОМ масштаба дисплея:
-    /// screen.WorkingArea и screen.Bounds — в физических пикселях, а Width/Height/Position окна
-    /// Avalonia считает в DIP, поэтому рабочая область переводится в DIP делением на
-    /// screen.Scaling (1.25 при 125%). Пределы окна (Min/MaxWidth/Min/MaxHeight) тоже берутся
-    /// от рабочей области в DIP — после смены масштаба окно подрезается и не уезжает за экран.
-    /// Дефолт — не больше 1240×780 DIP и не больше 0.92 рабочей области; сохранённый размер
-    /// подрезается под 0.94; позиция из конфига прижимается к экрану; при первом запуске окно
-    /// центрируется по рабочей области.
+    /// Окно обязано целиком влезать в «безопасную зону» экрана С УЧЁТОМ масштаба дисплея.
+    /// screen.WorkingArea и screen.Bounds — в физических пикселях, а Width/Height окна Avalonia
+    /// считает в DIP, поэтому рабочая область переводится в DIP делением на screen.Scaling
+    /// (1.25 при 125%). Безопасная зона = пересечение рабочей области с физическим
+    /// прямоугольником (bounds / scaling) — при 1920×1200 @125% это 1536×960 px, то есть ровно
+    /// та область, которую владелец видит на скриншотах (DPI-unaware съёмка показывает левый
+    /// верхний физический кусок 1536×960 px, и окно 1200 DIP = 1500 px уходило за 1536).
+    /// Пределы Min/MaxWidth/Height считаются от безопасной зоны минус зазор ScreenMargin DIP.
+    /// При старте сохранённый из конфига размер/позиция ПРОВЕРЯЮТСЯ всегда (не только при первом
+    /// запуске): размер режется до лимита, а если окно выходило за зону — оно центрируется.
     /// </summary>
     private void ApplyPlacement(bool isStartup, string reason)
     {
@@ -598,65 +601,103 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             }
             var scaling = screen.Scaling > 0 ? screen.Scaling : 1.0;
             var workArea = screen.WorkingArea;
+            var bounds = screen.Bounds;
             var workW = workArea.Width / scaling;
             var workH = workArea.Height / scaling;
             if (workW < 200 || workH < 200)
             {
                 return;
             }
+            var frame = (FrameSize ?? ClientSize) - ClientSize;
 
-            MinWidth = Math.Round(Math.Min(DesignMinWidth, workW * 0.92));
-            MinHeight = Math.Round(Math.Min(DesignMinHeight, workH * 0.92));
-            MaxWidth = Math.Round(workW * 0.96);
-            MaxHeight = Math.Round(workH * 0.96);
+            // Безопасная зона (физические px) и её размер в DIP.
+            var safePxW = Math.Min(workArea.Width, (int)Math.Floor(bounds.Width / scaling));
+            var safePxH = Math.Min(workArea.Height, (int)Math.Floor(bounds.Height / scaling));
+            var safeW = Math.Min(workW, safePxW / scaling);
+            var safeH = Math.Min(workH, safePxH / scaling);
+
+            // Лимит клиентской части окна (DIP): безопасная зона минус зазор и рамка окна.
+            var limitW = safeW - ScreenMargin - frame.Width;
+            var limitH = safeH - ScreenMargin - frame.Height;
+            if (limitW < DesignMinWidth)
+            {
+                limitW = Math.Max(DesignMinWidth / 2, safeW - frame.Width);
+            }
+            if (limitH < DesignMinHeight)
+            {
+                limitH = Math.Max(DesignMinHeight / 2, safeH - frame.Height);
+            }
+
+            MinWidth = Math.Round(Math.Min(DesignMinWidth, limitW));
+            MinHeight = Math.Round(Math.Min(DesignMinHeight, limitH));
+            MaxWidth = Math.Round(limitW);
+            MaxHeight = Math.Round(limitH);
 
             var saved = isStartup ? ConfigTextHandler.GetWindowSizeItem(GetType().Name) : null;
-            double width, height;
+            double wantW, wantH;
             if (saved != null)
             {
-                width = Math.Min(saved.Width, workW * 0.94);
-                height = Math.Min(saved.Height, workH * 0.94);
+                wantW = saved.Width;
+                wantH = saved.Height;
             }
             else if (!isStartup)
             {
-                width = Math.Min(Width, workW * 0.94);
-                height = Math.Min(Height, workH * 0.94);
+                wantW = Width;
+                wantH = Height;
             }
             else
             {
-                width = Math.Min(DesignWidth, workW * 0.92);
-                height = Math.Min(DesignHeight, workH * 0.92);
+                wantW = DesignWidth;
+                wantH = DesignHeight;
             }
-            width = Math.Clamp(width, MinWidth, MaxWidth);
-            height = Math.Clamp(height, MinHeight, MaxHeight);
+            // Жёсткая валидация: сохранённый размер (DIP) не может быть больше лимита
+            // (рабочая область/безопасная зона − зазор 40 DIP).
+            var width = Math.Clamp(wantW, MinWidth, MaxWidth);
+            var height = Math.Clamp(wantH, MinHeight, MaxHeight);
             Width = Math.Round(width);
             Height = Math.Round(height);
 
-            var frame = (FrameSize ?? ClientSize) - ClientSize;
             var totalWidth = (Width + frame.Width) * scaling;
             var totalHeight = (Height + frame.Height) * scaling;
-            var maxX = (int)Math.Max(workArea.X, workArea.X + workArea.Width - totalWidth);
-            var maxY = (int)Math.Max(workArea.Y, workArea.Y + workArea.Height - totalHeight);
+            var minX = workArea.X;
+            var minY = workArea.Y;
+            var maxX = (int)Math.Max(minX, minX + safePxW - totalWidth);
+            var maxY = (int)Math.Max(minY, minY + safePxH - totalHeight);
+            // Центр безопасной зоны — куда ставим окно, если сохранённая позиция не помещается.
+            var centerX = (int)(minX + (safePxW - totalWidth) / 2);
+            var centerY = (int)(minY + (safePxH - totalHeight) / 2);
 
-            int x, y;
+            int x = centerX, y = centerY;
             if (saved?.X is int sx && saved.Y is int sy)
             {
-                x = Math.Clamp(sx, workArea.X, maxX);
-                y = Math.Clamp(sy, workArea.Y, maxY);
+                // Позиция из конфига принимается, только если окно целиком внутри зоны;
+                // иначе центрируем (раньше прижимали к краю — окно залипало в углу).
+                if (sx >= minX && sx <= maxX && sy >= minY && sy <= maxY)
+                {
+                    x = sx;
+                    y = sy;
+                }
             }
             else if (!isStartup)
             {
-                x = Math.Clamp(Position.X, workArea.X, maxX);
-                y = Math.Clamp(Position.Y, workArea.Y, maxY);
+                var cx = Position.X;
+                var cy = Position.Y;
+                if (cx >= minX && cx <= maxX && cy >= minY && cy <= maxY)
+                {
+                    x = cx;
+                    y = cy;
+                }
             }
-            else
-            {
-                x = (int)(workArea.X + (workArea.Width - totalWidth) / 2);
-                y = (int)(workArea.Y + (workArea.Height - totalHeight) / 2);
-            }
-            Position = new PixelPoint(Math.Clamp(x, workArea.X, maxX), Math.Clamp(y, workArea.Y, maxY));
+            Position = new PixelPoint(Math.Clamp(x, minX, maxX), Math.Clamp(y, minY, maxY));
 
-            Logging.SaveLog($"MainWindow placement[{reason}]: scaling={scaling:0.###} screen={screen.Bounds.Width}x{screen.Bounds.Height}px work={workArea.Width}x{workArea.Height}px({workW:0}x{workH:0}dip) limits={MinWidth}x{MinHeight}..{MaxWidth}x{MaxHeight} size={Width}x{Height}dip pos={Position} frame={frame.Width:0}x{frame.Height:0} bounds={Bounds}");
+            // Сохранённый в конфиге размер мог быть подрезан — сразу держим в памяти конфига
+            // корректные значения (в DIP), чтобы при выходе на диск ушёл уже подрезанный размер.
+            if (isStartup)
+            {
+                ConfigTextHandler.SaveWindowSizeItem(GetType().Name, Width, Height, Position.X, Position.Y);
+            }
+
+            Logging.SaveLog($"MainWindow placement[{reason}]: scaling={scaling:0.###} screen={bounds.Width}x{bounds.Height}px work={workArea.Width}x{workArea.Height}px({workW:0}x{workH:0}dip) safe={safePxW}x{safePxH}px limits={MinWidth}x{MinHeight}..{MaxWidth}x{MaxHeight} size={Width}x{Height}dip pos={Position} frame={frame.Width:0}x{frame.Height:0} bounds={Bounds}");
         }
         catch (Exception ex)
         {
