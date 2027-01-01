@@ -1,3 +1,5 @@
+using DialogHostAvalonia;
+
 namespace v2rayN.Desktop.Views;
 
 /// <summary>Вкладка «Подписка»: статус, дни/трафик/дата окончания, устройства, продление, QR на бота и «Принять по QR-коду».</summary>
@@ -16,7 +18,7 @@ public partial class SubscriptionTabView : UserControl
         {
             if (e.GetCurrentPoint(btnRenew).Properties.IsLeftButtonPressed)
             {
-                ProcUtils.ProcessStart(MozhnoAccountService.Current.BotUrl ?? Global.MozhnoBotUrl);
+                _ = DialogHost.Show(new RenewView(_vm));
             }
         };
         btnAddPhone.PointerPressed += async (_, e) =>

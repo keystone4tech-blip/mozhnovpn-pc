@@ -6,8 +6,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:views="clr-namespace:v2rayN.Desktop.Views"
     Title="MozhnoVPN"
-    Width="1180"
-    Height="760"
+    Width="1240"
+    Height="780"
     MinWidth="940"
     MinHeight="620"
     Background="{DynamicResource SemiColorBackground0}"
@@ -71,7 +71,7 @@
                 <Button
                     x:Name="tabHome"
                     Classes="tab active"
-                    Content="Главный" />
+                    Content="Подключение" />
                 <Button
                     x:Name="tabSub"
                     Classes="tab"

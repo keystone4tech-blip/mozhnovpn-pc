@@ -103,6 +103,27 @@
                             Grid.Column="1"
                             Content="Перехватывать трафик всех приложений (нужны права администратора)" />
                     </Grid>
+
+                    <Grid ColumnDefinitions="220,*">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Foreground="{DynamicResource SemiColorText0}"
+                            Text="Выход из приложения" />
+                        <Border
+                            x:Name="btnExit"
+                            Grid.Column="1"
+                            HorizontalAlignment="Left"
+                            Classes="pillDark">
+                            <TextBlock
+                                Margin="20,0"
+                                VerticalAlignment="Center"
+                                FontSize="14"
+                                FontWeight="Bold"
+                                Foreground="#FEC901"
+                                Text="Выйти" />
+                        </Border>
+                    </Grid>
                 </StackPanel>
             </Border>
 

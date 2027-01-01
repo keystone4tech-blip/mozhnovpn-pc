@@ -723,7 +723,7 @@
             <SolidColorBrush x:Key="SemiColorPrimaryLight" Color="#FFF7D6" />
             <SolidColorBrush x:Key="SemiColorPrimaryLightPointerover" Color="#FFF0B3" />
             <SolidColorBrush x:Key="SemiColorPrimaryLightActive" Color="#FFE98A" />
-            <SolidColorBrush x:Key="SemiColorBackground0" Color="#F7F7F7" />
+            <SolidColorBrush x:Key="SemiColorBackground0" Color="#F8FAFC" />
             <SolidColorBrush x:Key="SemiColorBackground1" Color="#FFFFFF" />
             <SolidColorBrush x:Key="SemiColorBackground2" Color="#EFEFEF" />
             <SolidColorBrush x:Key="SemiColorBackground3" Color="#DCDCDC" />

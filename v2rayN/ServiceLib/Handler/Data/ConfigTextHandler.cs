@@ -289,7 +289,7 @@ public static class ConfigTextHandler
         return sizeItem;
     }
 
-    public static int SaveWindowSizeItem(string typeName, double width, double height)
+    public static int SaveWindowSizeItem(string typeName, double width, double height, int? x = null, int? y = null)
     {
         var sizeItem = Config?.UiItem?.WindowSizeItem?.FirstOrDefault(t => t.TypeName == typeName);
         if (sizeItem == null)
@@ -300,6 +300,11 @@ public static class ConfigTextHandler
 
         sizeItem.Width = (int)width;
         sizeItem.Height = (int)height;
+        if (x.HasValue && y.HasValue)
+        {
+            sizeItem.X = x.Value;
+            sizeItem.Y = y.Value;
+        }
 
         return 0;
     }

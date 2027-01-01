@@ -24,6 +24,11 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     {
         InitializeComponent();
 
+        // Подписи вкладок — как в ТВ/мобильном приложении (Подключение · Подписка · Настройки / Connection · Subscription · Settings).
+        tabHome.Content = MozhnoL10n.Pick("Подключение", "Connection");
+        tabSub.Content = MozhnoL10n.Pick("Подписка", "Subscription");
+        tabSettings.Content = MozhnoL10n.Pick("Настройки", "Settings");
+
         _config = ConfigTextHandler.Config;
         _manager = new WindowNotificationManager(TopLevel.GetTopLevel(this)) { MaxItems = 3, Position = NotificationPosition.TopRight };
 
@@ -283,6 +288,8 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             switch (e.CloseReason)
             {
                 case WindowCloseReason.OwnerWindowClosing or WindowCloseReason.WindowClosing:
+                    // Сохраняем размер/позицию и при уходе в трей — не только при выходе.
+                    StorageUI();
                     if (_config.UiItem.Hide2TrayWhenClose)
                     {
                         e.Cancel = true;
@@ -414,15 +421,86 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     protected override void OnLoaded(object? sender, RoutedEventArgs e)
     {
         base.OnLoaded(sender, e);
+        ApplyPlacement();
         if (_config.UiItem.AutoHideStartup)
         {
             ShowHideWindow(false);
         }
     }
 
+    /// <summary>
+    /// Окно всегда влезает в рабочую область экрана: дефолт ≤ 0.92 рабочей области (но не больше
+    /// 1240×780), сохранённый размер подрезается под 0.94 рабочей области, позиция из конфига
+    /// прижимается к экрану, а при первом запуске окно центрируется. Логические единицы (DIP) ×
+    /// масштаб дисплея — Position в физических пикселях.
+    /// </summary>
+    private void ApplyPlacement()
+    {
+        try
+        {
+            var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+            if (screen == null)
+            {
+                return;
+            }
+            var scaling = screen.Scaling > 0 ? screen.Scaling : 1.0;
+            var workArea = screen.WorkingArea;
+            var workW = workArea.Width / scaling;
+            var workH = workArea.Height / scaling;
+            if (workW < 200 || workH < 200)
+            {
+                return;
+            }
+
+            var saved = ConfigTextHandler.GetWindowSizeItem(GetType().Name);
+            double width, height;
+            if (saved != null)
+            {
+                width = Math.Min(saved.Width, workW * 0.94);
+                height = Math.Min(saved.Height, workH * 0.94);
+            }
+            else
+            {
+                width = Math.Min(1240, workW * 0.92);
+                height = Math.Min(780, workH * 0.92);
+            }
+            width = Math.Max(width, Math.Min(MinWidth, workW));
+            height = Math.Max(height, Math.Min(MinHeight, workH));
+            Width = Math.Round(width);
+            Height = Math.Round(height);
+
+            var frame = (FrameSize ?? ClientSize) - ClientSize;
+            var totalWidth = (Width + frame.Width) * scaling;
+            var totalHeight = (Height + frame.Height) * scaling;
+            var maxX = (int)Math.Max(workArea.X, workArea.X + workArea.Width - totalWidth);
+            var maxY = (int)Math.Max(workArea.Y, workArea.Y + workArea.Height - totalHeight);
+
+            int x, y;
+            if (saved?.X is int sx && saved.Y is int sy)
+            {
+                x = Math.Clamp(sx, workArea.X, maxX);
+                y = Math.Clamp(sy, workArea.Y, maxY);
+            }
+            else
+            {
+                x = (int)(workArea.X + (workArea.Width - totalWidth) / 2);
+                y = (int)(workArea.Y + (workArea.Height - totalHeight) / 2);
+            }
+            Position = new PixelPoint(Math.Clamp(x, workArea.X, maxX), Math.Clamp(y, workArea.Y, maxY));
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("MainWindow.ApplyPlacement", ex);
+        }
+    }
+
     private void StorageUI()
     {
-        ConfigTextHandler.SaveWindowSizeItem(GetType().Name, Width, Height);
+        if (WindowState != WindowState.Normal)
+        {
+            return;
+        }
+        ConfigTextHandler.SaveWindowSizeItem(GetType().Name, Width, Height, Position.X, Position.Y);
     }
 
     #endregion UI

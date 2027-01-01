@@ -241,4 +241,26 @@ public static class MozhnoBrand
         }
         return string.Empty;
     }
+
+    /// <summary>Копейки → «100 ₽» / «100,50 ₽».</summary>
+    public static string FormatRubles(int kopeks)
+    {
+        var rubles = kopeks / 100m;
+        return rubles == decimal.Truncate(rubles)
+            ? $"{decimal.Truncate(rubles):0} ₽"
+            : $"{rubles:0.00} ₽";
+    }
+}
+
+/// <summary>
+/// Мини-локализация собственных экранов MozhnoVPN (вкладки, окна): язык берётся из
+/// культуры UI («ru» по умолчанию, «en» — English), переключатель — в Настройках.
+/// </summary>
+public static class MozhnoL10n
+{
+    public static bool IsEnglish =>
+        (System.Globalization.CultureInfo.CurrentUICulture.Name ?? string.Empty)
+            .StartsWith("en", StringComparison.OrdinalIgnoreCase);
+
+    public static string Pick(string ru, string en) => IsEnglish ? en : ru;
 }

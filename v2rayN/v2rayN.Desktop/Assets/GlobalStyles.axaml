@@ -138,6 +138,11 @@
         <Setter Property="Cursor" Value="Hand" />
     </Style>
 
+    <!-- Карточка варианта продления (окно «Продление подписки») -->
+    <Style Selector="Border.optionCard">
+        <Setter Property="Background" Value="{DynamicResource SemiColorBackground2}" />
+    </Style>
+
     <Style Selector="Border.seg">
         <Setter Property="Padding" Value="16,8" />
         <Setter Property="CornerRadius" Value="10" />

@@ -1,3 +1,4 @@
+using DialogHostAvalonia;
 using v2rayN.Desktop.Common;
 
 namespace v2rayN.Desktop.Views;
@@ -70,7 +71,15 @@ public partial class HomeView : UserControl
         {
             if (e.GetCurrentPoint(btnRenew).Properties.IsLeftButtonPressed)
             {
-                ProcUtils.ProcessStart(MozhnoAccountService.Current.BotUrl ?? Global.MozhnoBotUrl);
+                OpenRenew();
+            }
+        };
+        btnAcceptQr.PointerPressed += async (_, e) =>
+        {
+            if (e.GetCurrentPoint(btnAcceptQr).Properties.IsLeftButtonPressed && _vm != null)
+            {
+                await _vm.AddSubscriptionFromPhoneAsync(null);
+                await MozhnoAccountService.RefreshAsync(true);
             }
         };
 
@@ -425,7 +434,7 @@ public partial class HomeView : UserControl
         else
         {
             txtStatus.Text = "● Отключено";
-            txtStatus.Foreground = MutedBrush;
+            txtStatus.Foreground = MutedForTheme();
         }
 
         txtConnect.Text = running ? "Отключиться" : "Подключиться";
@@ -439,6 +448,13 @@ public partial class HomeView : UserControl
             btnConnect.Background = GoldBrush;
             txtConnect.Foreground = OnGoldBrush;
         }
+    }
+
+    private static IBrush MutedForTheme()
+    {
+        // #9B9B9B на светлом фоне (#F8FAFC) бледный — в светлой теме берём тёмно-серый.
+        var light = Application.Current?.ActualThemeVariant == ThemeVariant.Light;
+        return light ? new SolidColorBrush(Color.Parse("#4F4F4F")) : MutedBrush;
     }
 
     private void UpdateSelected()
@@ -462,6 +478,12 @@ public partial class HomeView : UserControl
 
     // ── subscription card ──
 
+    /// <summary>Окно «Продление подписки» (варианты → ЮKassa → опрос платежа).</summary>
+    private void OpenRenew()
+    {
+        _ = DialogHost.Show(new RenewView(_vm));
+    }
+
     private void UpdateSubCard()
     {
         var info = MozhnoAccountService.Current;
@@ -472,7 +494,7 @@ public partial class HomeView : UserControl
         {
             if (info.Status == "none")
             {
-                txtSubTitle.Text = "Подписка не добавлена — добавьте её во вкладке «Подписка»";
+                txtSubTitle.Text = "Подписка не добавлена — примите её по QR-коду с телефона или добавьте во вкладке «Подписка»";
             }
             else
             {
@@ -481,8 +503,11 @@ public partial class HomeView : UserControl
             pgTraffic.Value = 0;
             txtSubDevices.Text = string.Empty;
             btnRenew.IsVisible = false;
+            btnAcceptQr.IsVisible = info.Status == "none";
             return;
         }
+
+        btnAcceptQr.IsVisible = false;
 
         if (info.IsExpired)
         {

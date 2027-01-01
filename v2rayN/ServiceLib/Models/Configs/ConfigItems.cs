@@ -262,6 +262,9 @@ public class WindowSizeItem
     public string TypeName { get; set; }
     public int Width { get; set; }
     public int Height { get; set; }
+    /// <summary>Позиция окна на экране (физические пиксели); null — ещё не сохранялась (центрируем).</summary>
+    public int? X { get; set; }
+    public int? Y { get; set; }
 }
 
 public class SimpleDNSItem

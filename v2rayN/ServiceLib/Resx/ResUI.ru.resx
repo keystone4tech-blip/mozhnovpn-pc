@@ -424,7 +424,7 @@
     <value>Закрыть</value>
   </data>
   <data name="menuExit" xml:space="preserve">
-    <value>Выход</value>
+    <value>Выйти</value>
   </data>
   <data name="menuGlobalHotkeySetting" xml:space="preserve">
     <value>Настройка глобальных горячих клавиш</value>
