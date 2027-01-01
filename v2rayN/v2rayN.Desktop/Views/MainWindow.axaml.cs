@@ -524,7 +524,8 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         base.OnLoaded(sender, e);
         // Всегда стартуем на вкладке «Подключение» (владелец 01.01.2027 17:35).
         ShowTab(0);
-        ApplyPlacement();
+        ApplyPlacement(isStartup: true, "startup");
+        HookScreenChanges();
         if (_config.UiItem.AutoHideStartup)
         {
             ShowHideWindow(false);
@@ -542,17 +543,55 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         }
     }
 
+    private const double DesignWidth = 1240;
+    private const double DesignHeight = 780;
+    private const double DesignMinWidth = 940;
+    private const double DesignMinHeight = 620;
+    private bool _screenHooked;
+
     /// <summary>
-    /// Окно всегда влезает в рабочую область экрана: дефолт ≤ 0.92 рабочей области (но не больше
-    /// 1240×780), сохранённый размер подрезается под 0.94 рабочей области, позиция из конфига
-    /// прижимается к экрану, а при первом запуске окно центрируется. Логические единицы (DIP) ×
-    /// масштаб дисплея — Position в физических пикселях.
+    /// Пересчёт размера/позиции при смене масштаба Windows (DPR) или параметров монитора.
     /// </summary>
-    private void ApplyPlacement()
+    private void HookScreenChanges()
+    {
+        if (_screenHooked)
+        {
+            return;
+        }
+        _screenHooked = true;
+        try
+        {
+            Screens.Changed += (_, _) => Reflow("screens-changed");
+            ScalingChanged += (_, _) => Reflow("scaling-changed");
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("MainWindow.HookScreenChanges", ex);
+        }
+    }
+
+    private void Reflow(string reason)
+    {
+        Dispatcher.UIThread.Post(() => ApplyPlacement(isStartup: false, reason), DispatcherPriority.Background);
+    }
+
+    /// <summary>
+    /// Окно всегда влезает в рабочую область экрана С УЧЁТОМ масштаба дисплея:
+    /// screen.WorkingArea и screen.Bounds — в физических пикселях, а Width/Height/Position окна
+    /// Avalonia считает в DIP, поэтому рабочая область переводится в DIP делением на
+    /// screen.Scaling (1.25 при 125%). Пределы окна (Min/MaxWidth/Min/MaxHeight) тоже берутся
+    /// от рабочей области в DIP — после смены масштаба окно подрезается и не уезжает за экран.
+    /// Дефолт — не больше 1240×780 DIP и не больше 0.92 рабочей области; сохранённый размер
+    /// подрезается под 0.94; позиция из конфига прижимается к экрану; при первом запуске окно
+    /// центрируется по рабочей области.
+    /// </summary>
+    private void ApplyPlacement(bool isStartup, string reason)
     {
         try
         {
-            var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+            var screen = (isStartup ? Screens.ScreenFromWindow(this) : null)
+                         ?? Screens.ScreenFromPoint(Position)
+                         ?? Screens.Primary;
             if (screen == null)
             {
                 return;
@@ -566,20 +605,30 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
                 return;
             }
 
-            var saved = ConfigTextHandler.GetWindowSizeItem(GetType().Name);
+            MinWidth = Math.Round(Math.Min(DesignMinWidth, workW * 0.92));
+            MinHeight = Math.Round(Math.Min(DesignMinHeight, workH * 0.92));
+            MaxWidth = Math.Round(workW * 0.96);
+            MaxHeight = Math.Round(workH * 0.96);
+
+            var saved = isStartup ? ConfigTextHandler.GetWindowSizeItem(GetType().Name) : null;
             double width, height;
             if (saved != null)
             {
                 width = Math.Min(saved.Width, workW * 0.94);
                 height = Math.Min(saved.Height, workH * 0.94);
             }
+            else if (!isStartup)
+            {
+                width = Math.Min(Width, workW * 0.94);
+                height = Math.Min(Height, workH * 0.94);
+            }
             else
             {
-                width = Math.Min(1240, workW * 0.92);
-                height = Math.Min(780, workH * 0.92);
+                width = Math.Min(DesignWidth, workW * 0.92);
+                height = Math.Min(DesignHeight, workH * 0.92);
             }
-            width = Math.Max(width, Math.Min(MinWidth, workW));
-            height = Math.Max(height, Math.Min(MinHeight, workH));
+            width = Math.Clamp(width, MinWidth, MaxWidth);
+            height = Math.Clamp(height, MinHeight, MaxHeight);
             Width = Math.Round(width);
             Height = Math.Round(height);
 
@@ -595,12 +644,19 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
                 x = Math.Clamp(sx, workArea.X, maxX);
                 y = Math.Clamp(sy, workArea.Y, maxY);
             }
+            else if (!isStartup)
+            {
+                x = Math.Clamp(Position.X, workArea.X, maxX);
+                y = Math.Clamp(Position.Y, workArea.Y, maxY);
+            }
             else
             {
                 x = (int)(workArea.X + (workArea.Width - totalWidth) / 2);
                 y = (int)(workArea.Y + (workArea.Height - totalHeight) / 2);
             }
             Position = new PixelPoint(Math.Clamp(x, workArea.X, maxX), Math.Clamp(y, workArea.Y, maxY));
+
+            Logging.SaveLog($"MainWindow placement[{reason}]: scaling={scaling:0.###} screen={screen.Bounds.Width}x{screen.Bounds.Height}px work={workArea.Width}x{workArea.Height}px({workW:0}x{workH:0}dip) limits={MinWidth}x{MinHeight}..{MaxWidth}x{MaxHeight} size={Width}x{Height}dip pos={Position} frame={frame.Width:0}x{frame.Height:0} bounds={Bounds}");
         }
         catch (Exception ex)
         {
