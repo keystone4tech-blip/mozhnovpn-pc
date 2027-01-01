@@ -1,0 +1,217 @@
+<UserControl
+    x:Class="v2rayN.Desktop.Views.HomeView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid ColumnDefinitions="*,18,380" RowDefinitions="*,14,Auto">
+
+        <!-- ── Серверы (слева) ── -->
+        <Border
+            Grid.Row="0"
+            Grid.Column="0"
+            Padding="0"
+            Classes="card">
+            <Grid RowDefinitions="Auto,*">
+                <Grid
+                    Grid.Row="0"
+                    Margin="18,14,18,10"
+                    ColumnDefinitions="*,Auto">
+                    <TextBlock
+                        FontSize="11"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource SemiColorText2}"
+                        LetterSpacing="1.4"
+                        Text="СЕРВЕРЫ" />
+                    <TextBlock
+                        x:Name="txtLocations"
+                        Grid.Column="1"
+                        FontSize="11"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource SemiColorText2}" />
+                </Grid>
+                <ScrollViewer
+                    Grid.Row="1"
+                    Padding="8,0,8,10"
+                    HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="serversPanel" Spacing="4" />
+                </ScrollViewer>
+                <TextBlock
+                    x:Name="txtNoServers"
+                    Grid.Row="1"
+                    Margin="24"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    FontSize="14"
+                    Foreground="{DynamicResource SemiColorText2}"
+                    IsVisible="False"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
+            </Grid>
+        </Border>
+
+        <!-- ── Сфера подключения (справа) ── -->
+        <StackPanel
+            Grid.Row="0"
+            Grid.Column="2"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Center"
+            Spacing="10">
+
+            <Panel
+                x:Name="sphereRoot"
+                Width="320"
+                Height="320"
+                HorizontalAlignment="Center"
+                Cursor="Hand">
+                <Ellipse
+                    x:Name="halo"
+                    Width="320"
+                    Height="320"
+                    IsHitTestVisible="False"
+                    Opacity="0.35">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush Center="50%,50%" GradientOrigin="50%,50%" RadiusX="50%" RadiusY="50%">
+                            <GradientStop Offset="0.45" Color="#66FEC901" />
+                            <GradientStop Offset="0.72" Color="#33FEC901" />
+                            <GradientStop Offset="1" Color="#00FEC901" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+                <Ellipse
+                    x:Name="ripple"
+                    Width="250"
+                    Height="250"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    IsHitTestVisible="False"
+                    Opacity="0"
+                    RenderTransformOrigin="50%,50%"
+                    Stroke="#FEC901"
+                    StrokeThickness="2" />
+                <Ellipse
+                    x:Name="disc"
+                    Width="250"
+                    Height="250"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    StrokeThickness="3">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush Center="50%,45%" GradientOrigin="50%,35%" RadiusX="55%" RadiusY="60%">
+                            <GradientStop Offset="0" Color="#2B3142" />
+                            <GradientStop Offset="0.6" Color="#171B27" />
+                            <GradientStop Offset="1" Color="#0B0E16" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                    <Ellipse.Stroke>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                            <GradientStop Offset="0" Color="#C98F0A" />
+                            <GradientStop Offset="0.5" Color="#FEC901" />
+                            <GradientStop Offset="1" Color="#FFE066" />
+                        </LinearGradientBrush>
+                    </Ellipse.Stroke>
+                </Ellipse>
+                <Panel
+                    x:Name="logoLayer"
+                    Width="236"
+                    Height="236"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    RenderTransformOrigin="50%,50%">
+                    <Image
+                        x:Name="imgShield"
+                        Source="/Assets/shield_cutout.png"
+                        Stretch="Uniform" />
+                    <Image
+                        x:Name="imgGlow"
+                        Source="/Assets/shield_glow.png"
+                        Stretch="Uniform" />
+                </Panel>
+            </Panel>
+
+            <TextBlock
+                x:Name="txtStatus"
+                HorizontalAlignment="Center"
+                FontSize="17"
+                FontWeight="Bold"
+                Text="● Отключено" />
+
+            <TextBlock
+                x:Name="txtSelected"
+                HorizontalAlignment="Center"
+                FontSize="13"
+                Foreground="{DynamicResource SemiColorText2}"
+                Text="Сервер не выбран" />
+
+            <Border
+                x:Name="btnConnect"
+                Height="46"
+                MinWidth="240"
+                HorizontalAlignment="Center"
+                Background="#FEC901"
+                CornerRadius="23"
+                Cursor="Hand">
+                <TextBlock
+                    x:Name="txtConnect"
+                    Margin="34,0"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    FontSize="16"
+                    FontWeight="Bold"
+                    Foreground="#14161E"
+                    Text="Подключиться" />
+            </Border>
+        </StackPanel>
+
+        <!-- ── Карточка подписки (внизу) ── -->
+        <Border
+            x:Name="subCard"
+            Grid.Row="2"
+            Grid.Column="0"
+            Grid.ColumnSpan="3"
+            Padding="18,14"
+            Classes="card">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="8">
+                    <TextBlock
+                        x:Name="txtSubTitle"
+                        FontSize="15"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource SemiColorText0}"
+                        Text="Подписка" />
+                    <ProgressBar
+                        x:Name="pgTraffic"
+                        Height="8"
+                        Maximum="1"
+                        Minimum="0"
+                        Foreground="#FEC901"
+                        Background="{DynamicResource SemiColorBackground3}" />
+                    <TextBlock
+                        x:Name="txtSubDevices"
+                        FontSize="12"
+                        Foreground="{DynamicResource SemiColorText2}" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="1"
+                    Margin="16,0,0,0"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <Border
+                        x:Name="btnRenew"
+                        Height="38"
+                        Background="#FEC901"
+                        CornerRadius="19"
+                        Cursor="Hand"
+                        IsVisible="False">
+                        <TextBlock
+                            Margin="22,0"
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            FontWeight="Bold"
+                            Foreground="#14161E"
+                            Text="Продлить" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

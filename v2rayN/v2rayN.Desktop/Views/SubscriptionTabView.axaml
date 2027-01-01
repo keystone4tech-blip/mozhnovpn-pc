@@ -1,0 +1,137 @@
+<UserControl
+    x:Class="v2rayN.Desktop.Views.SubscriptionTabView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid ColumnDefinitions="*,18,330">
+        <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="14">
+                <Border Padding="24,20" Classes="card">
+                    <StackPanel Spacing="8">
+                        <TextBlock
+                            FontSize="11"
+                            FontWeight="Bold"
+                            Foreground="{DynamicResource SemiColorText2}"
+                            LetterSpacing="1.4"
+                            Text="ПОДПИСКА" />
+                        <TextBlock
+                            x:Name="txtTitle"
+                            FontSize="28"
+                            FontWeight="ExtraBold"
+                            Foreground="{DynamicResource SemiColorText0}"
+                            Text="Подписка" />
+                        <TextBlock
+                            x:Name="txtBody"
+                            FontSize="14"
+                            Foreground="{DynamicResource SemiColorText2}"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            x:Name="txtSummary"
+                            FontSize="16"
+                            FontWeight="Bold"
+                            Foreground="#FEC901" />
+                        <TextBlock
+                            x:Name="txtExpires"
+                            FontSize="13"
+                            Foreground="{DynamicResource SemiColorText2}" />
+                        <StackPanel
+                            Margin="0,10,0,0"
+                            Orientation="Horizontal"
+                            Spacing="10">
+                            <Border
+                                x:Name="btnRenew"
+                                Classes="pillGold"
+                                IsVisible="False">
+                                <TextBlock
+                                    Margin="26,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="15"
+                                    FontWeight="Bold"
+                                    Foreground="#14161E"
+                                    Text="Продлить" />
+                            </Border>
+                            <Border x:Name="btnAddPhone" Classes="pillDark">
+                                <TextBlock
+                                    Margin="20,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="14"
+                                    FontWeight="Bold"
+                                    Foreground="#FEC901"
+                                    Text="Добавить с телефона" />
+                            </Border>
+                            <Border x:Name="btnRefreshSub" Classes="pillDark">
+                                <TextBlock
+                                    Margin="20,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="14"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource SemiColorText0}"
+                                    Text="Обновить" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Padding="24,18" Classes="card">
+                    <StackPanel Spacing="8">
+                        <TextBlock
+                            FontSize="11"
+                            FontWeight="Bold"
+                            Foreground="{DynamicResource SemiColorText2}"
+                            LetterSpacing="1.4"
+                            Text="УСТРОЙСТВА" />
+                        <TextBlock
+                            x:Name="txtDevices"
+                            FontSize="18"
+                            FontWeight="Bold"
+                            Foreground="{DynamicResource SemiColorText0}" />
+                        <TextBlock
+                            FontSize="13"
+                            Foreground="{DynamicResource SemiColorText2}"
+                            Text="Один аккаунт — на всех ваших устройствах. Перенести подписку на этот компьютер можно по QR-коду с телефона: «Добавить с телефона»."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border
+            Grid.Column="2"
+            Padding="20"
+            Classes="card">
+            <StackPanel VerticalAlignment="Center" Spacing="10">
+                <TextBlock
+                    x:Name="txtQrTitle"
+                    HorizontalAlignment="Center"
+                    FontSize="16"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource SemiColorText0}"
+                    Text="Отсканируйте с телефона" />
+                <Border
+                    HorizontalAlignment="Center"
+                    Background="#FFFFFF"
+                    CornerRadius="14"
+                    Padding="10">
+                    <Image
+                        x:Name="imgQr"
+                        Width="220"
+                        Height="220" />
+                </Border>
+                <TextBlock
+                    x:Name="txtQrHint"
+                    HorizontalAlignment="Center"
+                    FontSize="12"
+                    Foreground="{DynamicResource SemiColorText2}"
+                    Text="камера → ссылка на бота"
+                    TextAlignment="Center" />
+                <TextBlock
+                    x:Name="txtBot"
+                    HorizontalAlignment="Center"
+                    FontSize="13"
+                    FontWeight="SemiBold"
+                    Foreground="#FEC901"
+                    Text="@MozhnoVPN_Robot"
+                    TextAlignment="Center" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

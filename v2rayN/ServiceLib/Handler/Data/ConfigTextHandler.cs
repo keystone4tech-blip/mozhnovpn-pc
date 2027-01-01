@@ -152,6 +152,14 @@ public static class ConfigTextHandler
             config.UiItem.LanguageRuDefaultApplied = true;
         }
 
+        // MozhnoVPN: «Скрывать в трей при закрытии» включено по умолчанию (в 8.0.7–8.0.8 окно
+        // всегда сворачивалось в трей). Флаг — чтобы ручной выбор пользователя не сбрасывался.
+        if (!config.UiItem.Hide2TrayDefaultApplied)
+        {
+            config.UiItem.Hide2TrayWhenClose = true;
+            config.UiItem.Hide2TrayDefaultApplied = true;
+        }
+
         config.SimpleDNSItem ??= ConfigDbHandler.InitBuiltinSimpleDNS();
         config.SimpleDNSItem.BlockAAAAQuery ??= false;
         config.SimpleDNSItem.FakeIPRange ??= Global.FakeIPRanges.FirstOrDefault();

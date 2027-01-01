@@ -1,0 +1,282 @@
+<UserControl
+    x:Class="v2rayN.Desktop.Views.SettingsTabView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel
+            MaxWidth="920"
+            HorizontalAlignment="Stretch"
+            Spacing="14">
+
+            <!-- ── Основные ── -->
+            <Border Padding="24,18" Classes="card">
+                <StackPanel Spacing="14">
+                    <TextBlock
+                        FontSize="11"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource SemiColorText2}"
+                        LetterSpacing="1.4"
+                        Text="ОСНОВНЫЕ" />
+
+                    <Grid ColumnDefinitions="220,*">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Foreground="{DynamicResource SemiColorText0}"
+                            Text="Тема оформления" />
+                        <StackPanel
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="8">
+                            <Border x:Name="segLight" Classes="seg">
+                                <TextBlock Text="Светлая" />
+                            </Border>
+                            <Border x:Name="segDark" Classes="seg">
+                                <TextBlock Text="Тёмная" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="220,*">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Foreground="{DynamicResource SemiColorText0}"
+                            Text="Язык" />
+                        <StackPanel
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="8">
+                            <Border x:Name="segRu" Classes="seg">
+                                <TextBlock Text="Русский" />
+                            </Border>
+                            <Border x:Name="segEn" Classes="seg">
+                                <TextBlock Text="English" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="220,*">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Foreground="{DynamicResource SemiColorText0}"
+                            Text="Запускать при входе в Windows" />
+                        <CheckBox
+                            x:Name="chkAutoRun"
+                            Grid.Column="1"
+                            Content="Автозапуск" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="220,*">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Foreground="{DynamicResource SemiColorText0}"
+                            Text="При закрытии окна" />
+                        <CheckBox
+                            x:Name="chkHide2Tray"
+                            Grid.Column="1"
+                            Content="Скрывать в трей (VPN продолжает работать)" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="220,*">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Foreground="{DynamicResource SemiColorText0}"
+                            Text="Системный прокси" />
+                        <CheckBox
+                            x:Name="chkSysProxy"
+                            Grid.Column="1"
+                            Content="Весь трафик Windows идёт через MozhnoVPN" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="220,*">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Foreground="{DynamicResource SemiColorText0}"
+                            Text="Режим TUN" />
+                        <CheckBox
+                            x:Name="chkTun"
+                            Grid.Column="1"
+                            Content="Перехватывать трафик всех приложений (нужны права администратора)" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- ── Расширенные ── -->
+            <Border Padding="24,18" Classes="card">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            FontSize="11"
+                            FontWeight="Bold"
+                            Foreground="{DynamicResource SemiColorText2}"
+                            LetterSpacing="1.4"
+                            Text="РАСШИРЕННЫЕ" />
+                        <Border
+                            x:Name="btnAdv"
+                            Grid.Column="1"
+                            Padding="12,5"
+                            Background="{DynamicResource SemiColorBackground2}"
+                            CornerRadius="9"
+                            Cursor="Hand">
+                            <TextBlock
+                                x:Name="txtAdv"
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Foreground="{DynamicResource SemiColorText0}"
+                                Text="Показать" />
+                        </Border>
+                    </Grid>
+                    <TextBlock
+                        FontSize="12"
+                        Foreground="{DynamicResource SemiColorText2}"
+                        Text="Маршрутизация, DNS, горячие клавиши и прочие тонкие настройки — обычно не требуются."
+                        TextWrapping="Wrap" />
+                    <StackPanel
+                        x:Name="advPanel"
+                        IsVisible="False"
+                        Spacing="10">
+                        <WrapPanel Orientation="Horizontal">
+                            <Border x:Name="btnRouting" Classes="pillDark" Margin="0,0,8,8">
+                                <TextBlock
+                                    Margin="18,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource SemiColorText0}"
+                                    Text="Маршрутизация" />
+                            </Border>
+                            <Border x:Name="btnDns" Classes="pillDark" Margin="0,0,8,8">
+                                <TextBlock
+                                    Margin="18,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource SemiColorText0}"
+                                    Text="DNS" />
+                            </Border>
+                            <Border x:Name="btnHotkey" Classes="pillDark" Margin="0,0,8,8">
+                                <TextBlock
+                                    Margin="18,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource SemiColorText0}"
+                                    Text="Горячие клавиши" />
+                            </Border>
+                            <Border x:Name="btnSubSetting" Classes="pillDark" Margin="0,0,8,8">
+                                <TextBlock
+                                    Margin="18,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource SemiColorText0}"
+                                    Text="Настройки подписки" />
+                            </Border>
+                            <Border x:Name="btnAllOptions" Classes="pillDark" Margin="0,0,8,8">
+                                <TextBlock
+                                    Margin="18,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource SemiColorText0}"
+                                    Text="Все параметры" />
+                            </Border>
+                            <Border x:Name="btnFolder" Classes="pillDark" Margin="0,0,8,8">
+                                <TextBlock
+                                    Margin="18,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource SemiColorText0}"
+                                    Text="Папка с конфигом" />
+                            </Border>
+                        </WrapPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- ── О программе ── -->
+            <Border Padding="24,18" Classes="card">
+                <StackPanel Spacing="10">
+                    <TextBlock
+                        FontSize="11"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource SemiColorText2}"
+                        LetterSpacing="1.4"
+                        Text="О ПРОГРАММЕ" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Image
+                            Height="40"
+                            Source="/Assets/shield_cutout.png"
+                            Stretch="Uniform" />
+                        <TextBlock VerticalAlignment="Center" FontSize="20" FontWeight="ExtraBold">
+                            <Run Foreground="{DynamicResource SemiColorText0}" Text="Mozhno" />
+                            <Run Foreground="#FEC901" Text="VPN" />
+                        </TextBlock>
+                    </StackPanel>
+                    <TextBlock
+                        x:Name="txtVersion"
+                        FontSize="13"
+                        Foreground="{DynamicResource SemiColorText2}" />
+                    <TextBlock
+                        FontSize="13"
+                        Foreground="{DynamicResource SemiColorText2}"
+                        Text="VPN-сервис для ваших устройств: телефон, ТВ и компьютер. Один аккаунт — все устройства."
+                        TextWrapping="Wrap" />
+                    <WrapPanel Orientation="Horizontal">
+                        <Border x:Name="btnCabinet" Classes="pillDark" Margin="0,0,8,8">
+                            <TextBlock
+                                Margin="18,0"
+                                VerticalAlignment="Center"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Foreground="#FEC901"
+                                Text="Личный кабинет" />
+                        </Border>
+                        <Border x:Name="btnBot" Classes="pillDark" Margin="0,0,8,8">
+                            <TextBlock
+                                Margin="18,0"
+                                VerticalAlignment="Center"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Foreground="#FEC901"
+                                Text="Бот в Telegram" />
+                        </Border>
+                        <Border x:Name="btnChannel" Classes="pillDark" Margin="0,0,8,8">
+                            <TextBlock
+                                Margin="18,0"
+                                VerticalAlignment="Center"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Foreground="{DynamicResource SemiColorText0}"
+                                Text="Канал MozhnoVPN" />
+                        </Border>
+                        <Border x:Name="btnPrivacy" Classes="pillDark" Margin="0,0,8,8">
+                            <TextBlock
+                                Margin="18,0"
+                                VerticalAlignment="Center"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Foreground="{DynamicResource SemiColorText0}"
+                                Text="Политика конфиденциальности" />
+                        </Border>
+                        <Border x:Name="btnSource" Classes="pillDark" Margin="0,0,8,8">
+                            <TextBlock
+                                Margin="18,0"
+                                VerticalAlignment="Center"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Foreground="{DynamicResource SemiColorText0}"
+                                Text="Исходный код (GPL-3.0)" />
+                        </Border>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

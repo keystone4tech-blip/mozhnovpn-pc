@@ -18,6 +18,9 @@ public class CoreManager
     private Func<bool, string, Task>? _updateFunc;
     private const string _tag = "CoreHandler";
 
+    /// <summary>True while the proxy core process started by this app is alive.</summary>
+    public bool IsRunning => _processService != null;
+
     public async Task Init(Config config, Func<bool, string, Task> updateFunc)
     {
         _config = config;

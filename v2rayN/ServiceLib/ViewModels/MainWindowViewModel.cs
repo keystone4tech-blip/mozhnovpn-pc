@@ -736,6 +736,11 @@ public partial class MainWindowViewModel : MyReactiveObject
                 await SysProxyHandler.UpdateSysProxy(_config, false);
                 await Task.Delay(1000);
             });
+            if (CoreManager.Instance.IsRunning && ConnectedSinceUtc == null)
+            {
+                ConnectedSinceUtc = DateTime.UtcNow;
+            }
+
             RxSchedulers.MainThreadScheduler.Schedule(async () =>
             {
                 var result = await StatusBarViewModel.TestServerAvailability();
@@ -805,6 +810,65 @@ public partial class MainWindowViewModel : MyReactiveObject
     }
 
     #endregion core job
+
+    #region Mozhno Home (connect / disconnect)
+
+    /// <summary>Момент включения VPN в этой сессии (для таймера «Подключено · ЧЧ:ММ:СС»).</summary>
+    public DateTime? ConnectedSinceUtc { get; set; }
+
+    public bool IsCoreRunning => CoreManager.Instance.IsRunning;
+
+    /// <summary>Подключиться (перечитать конфиг и поднять ядро Xray).</summary>
+    public async Task ConnectAsync()
+    {
+        await Reload();
+        if (CoreManager.Instance.IsRunning && ConnectedSinceUtc == null)
+        {
+            ConnectedSinceUtc = DateTime.UtcNow;
+        }
+    }
+
+    // Публичные обёртки для вкладки «Настройки → Расширенные».
+    public Task OpenRoutingSettingsAsync() => RoutingSettingAsync();
+
+    public Task OpenDnsSettingsAsync() => DNSSettingAsync();
+
+    public Task OpenOptionSettingsAsync() => OptionSettingAsync();
+
+    public Task OpenSubSettingsAsync() => SubSettingAsync();
+
+    public Task OpenFileLocationAsync() => OpenTheFileLocation();
+
+    public Task OpenFullConfigTemplateAsync() => FullConfigTemplateAsync();
+
+    public async Task OpenHotkeySettingsAsync()
+    {
+        var globalHotkeySettingViewModel = new GlobalHotkeySettingViewModel();
+        if (await AppManager.Instance.WindowDialog.ShowDialogAsync(globalHotkeySettingViewModel) == true)
+        {
+            NoticeManager.Instance.Enqueue(ResUI.OperationSuccess);
+        }
+    }
+
+    /// <summary>Отключиться: снять системный прокси и остановить ядро.</summary>
+    public async Task DisconnectAsync()
+    {
+        try
+        {
+            await Task.Run(async () =>
+            {
+                await SysProxyHandler.UpdateSysProxy(_config, true);
+                await CoreManager.Instance.CoreStop();
+            });
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("DisconnectAsync", ex);
+        }
+        ConnectedSinceUtc = null;
+    }
+
+    #endregion Mozhno Home (connect / disconnect)
 
     #region Presets
 
