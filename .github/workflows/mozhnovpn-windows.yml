@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+env:
+  # Необязательная подпись кода (Authenticode): секреты репозитория WIN_SIGN_PFX (base64 .pfx)
+  # и WIN_SIGN_PASS (пароль). Пока секретов нет — шаги подписи пропускаются.
+  WIN_SIGN_PFX: ${{ secrets.WIN_SIGN_PFX }}
+  WIN_SIGN_PASS: ${{ secrets.WIN_SIGN_PASS }}
+
 jobs:
   build:
     runs-on: windows-latest
@@ -80,4 +86,103 @@ jobs:
         with:
           name: MozhnoVPN-win64
           path: MozhnoVPN-win64.zip
+          if-no-files-found: error
+
+  installer:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - name: Checkout (installer script only)
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            installer
+            v2rayN/Directory.Build.props
+            v2rayN/v2rayN.Desktop/Assets/mozhnovpn.ico
+          sparse-checkout-cone-mode: false
+
+      - name: Read version
+        id: ver
+        shell: bash
+        run: |
+          set -euo pipefail
+          v=$(grep -oP '(?<=<Version>)[^<]+' v2rayN/Directory.Build.props | head -n1 | tr -d '[:space:]')
+          test -n "$v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "MozhnoVPN version: $v"
+
+      - name: Download build
+        uses: actions/download-artifact@v8
+        with:
+          name: app-win-x64
+          path: dist/app
+
+      - name: Add xray core and geo
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe -sSfL -o core.zip "https://github.com/2dust/v2rayN-core-bin/raw/refs/heads/master/v2rayN-windows-64.zip"
+          if (-not (Test-Path core.zip) -or (Get-Item core.zip).Length -lt 1000000) { throw 'core.zip download failed' }
+          7z x -y -o_core core.zip | Out-Null
+          New-Item -ItemType Directory -Force -Path 'dist/app/bin/xray' | Out-Null
+          Copy-Item -Recurse -Force '_core/v2rayN-windows-64/bin/xray/*' 'dist/app/bin/xray/'
+          Copy-Item -Force '_core/v2rayN-windows-64/bin/geoip.dat','_core/v2rayN-windows-64/bin/geosite.dat','_core/v2rayN-windows-64/bin/EnableLoopback.exe' 'dist/app/bin/'
+          Remove-Item -Recurse -Force _core, core.zip
+          Get-ChildItem -Recurse dist/app/bin | Select-Object -First 40 Name, Length | Format-Table -AutoSize
+
+      - name: Sign application exe (optional)
+        if: ${{ env.WIN_SIGN_PFX != '' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pfx = Join-Path $env:RUNNER_TEMP 'codesign.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WIN_SIGN_PFX))
+          $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue |
+                Where-Object { $_.FullName -like '*\x64\*' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $st) { throw 'signtool.exe not found' }
+          & $st.FullName sign /fd sha256 /f $pfx /p $env:WIN_SIGN_PASS /tr http://timestamp.digicert.com /td sha256 'dist/app/MozhnoVPN.exe' 'dist/app/AmazTool.exe'
+          if ($LASTEXITCODE -ne 0) { throw "signtool failed: $LASTEXITCODE" }
+          Remove-Item -Force $pfx
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          if (-not (Test-Path $iscc)) { throw 'ISCC.exe not found after install' }
+          "ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & "$env:ISCC" "/DMyAppVersion=${{ steps.ver.outputs.version }}" 'installer/MozhnoVPN.iss'
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed: $LASTEXITCODE" }
+          $setup = "dist/MozhnoVPN-Setup-${{ steps.ver.outputs.version }}.exe"
+          if (-not (Test-Path $setup)) { throw "installer not found: $setup" }
+          Get-Item $setup | Select-Object FullName, Length
+          Get-FileHash $setup -Algorithm SHA256 | Format-List
+
+      - name: Sign installer (optional)
+        if: ${{ env.WIN_SIGN_PFX != '' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pfx = Join-Path $env:RUNNER_TEMP 'codesign.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WIN_SIGN_PFX))
+          $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue |
+                Where-Object { $_.FullName -like '*\x64\*' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $st) { throw 'signtool.exe not found' }
+          & $st.FullName sign /fd sha256 /f $pfx /p $env:WIN_SIGN_PASS /tr http://timestamp.digicert.com /td sha256 "dist/MozhnoVPN-Setup-${{ steps.ver.outputs.version }}.exe"
+          if ($LASTEXITCODE -ne 0) { throw "signtool failed: $LASTEXITCODE" }
+          Remove-Item -Force $pfx
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: MozhnoVPN-Setup
+          path: dist/MozhnoVPN-Setup-${{ steps.ver.outputs.version }}.exe
           if-no-files-found: error
