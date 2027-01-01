@@ -75,6 +75,9 @@ public sealed class AppManager
         }
         Thread.CurrentThread.CurrentUICulture = new(CurrentConfig.UiItem.CurrentLanguage);
         System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = new(CurrentConfig.UiItem.CurrentLanguage);
+        // Persist defaults right away (UI language on first run / migration), so the config
+        // file reflects the actual UI language even if the app is closed abnormally.
+        ConfigTextHandler.SaveConfig().GetAwaiter().GetResult();
 
         //Under Win10
         if (Utils.IsWindows() && Environment.OSVersion.Version.Major < 10)
