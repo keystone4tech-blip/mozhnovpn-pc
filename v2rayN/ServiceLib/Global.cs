@@ -2,13 +2,19 @@ namespace ServiceLib;
 
 public class Global
 {
-    public const string AppName = "v2rayN";
+    public const string AppName = "MozhnoVPN";
+    public const string MozhnoCabinetUrl = "https://lk.mozhnovpn.tech";
+    public const string MozhnoBotUrl = "https://t.me/MozhnoVPN_Robot";
+    public const string MozhnoChannelUrl = "https://t.me/MozhnoVPN_official";
+    public const string MozhnoChatUrl = "https://t.me/MozhnoVPN_official_chat";
+    public const string MozhnoPrivacyUrl = "https://lk.mozhnovpn.tech/app/privacy";
+    public const string MozhnoSourceUrl = "https://github.com/keystone4tech-blip/mozhnovpn-pc";
+    public const string MozhnoAppManifestUrl = "https://lk.mozhnovpn.tech/app/win/latest.json";
     public const string GithubUrl = "https://github.com";
     public const string GithubApiUrl = "https://api.github.com/repos";
     public const string GeoUrl = "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/{0}.dat";
     public const string SingboxRulesetUrl = @"https://raw.githubusercontent.com/2dust/sing-box-rules/rule-set-{0}/{1}.srs";
 
-    public const string PromotionUrl = @"aHR0cHM6Ly85LjIzNDQ1Ni54eXovYWJjLmh0bWw=";
     public const string ConfigFileName = "guiNConfig.json";
     public const string CoreConfigFileName = "config.json";
     public const string CorePreConfigFileName = "configPre.json";
@@ -144,15 +150,12 @@ public class Global
 
     public static readonly List<string> SubConvertUrls =
     [
-        @"https://sub.xeton.dev/sub?url={0}",
-        @"https://api.dler.io/sub?url={0}",
-        @"http://127.0.0.1:25500/sub?url={0}",
         ""
     ];
 
     public static readonly List<string> SubConvertConfig =
     [
-        @"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online.ini"
+        ""
     ];
 
     public static readonly List<string> SubConvertTargets =

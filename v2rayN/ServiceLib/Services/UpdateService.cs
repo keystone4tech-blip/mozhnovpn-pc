@@ -44,7 +44,7 @@ public class UpdateService(DownloadService downloadService, Config config, Func<
             await UpdateFunc(false, result.Msg);
 
             url = result.Url!;
-            fileName = Utils.GetTempPath(Utils.GetGuid());
+            fileName = Utils.GetTempPath(Utils.GetGuid() + ".zip");
             await downloadService.DownloadFileAsync(new() { FileUrl = url, FilePath = fileName }, cancellationToken);
         }
         else
@@ -164,6 +164,12 @@ public class UpdateService(DownloadService downloadService, Config config, Func<
 
     private async Task<UpdateResult> CheckUpdateAsync(ECoreType type, bool preRelease, CancellationToken cancellationToken, bool checkOnly = false)
     {
+        if (type == ECoreType.v2rayN)
+        {
+            // MozhnoVPN: application updates come from our own manifest, not from GitHub
+            return await CheckAppUpdateAsync(cancellationToken);
+        }
+
         if (type == ECoreType.v2rayN && !CoreInfoManager.Instance.IsCheckUpdateSupported(type))
         {
             return new UpdateResult(false, ResUI.MsgNotSupport);
@@ -183,6 +189,44 @@ public class UpdateService(DownloadService downloadService, Config config, Func<
             Logging.SaveLog(_tag, ex);
             await UpdateFunc(false, ex.Message);
             return new UpdateResult(false, ex.Message);
+        }
+    }
+
+    private async Task<UpdateResult> CheckAppUpdateAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var client = HttpClientHelper.Instance.GetHttpClient();
+            var json = await client.GetStringAsync(Global.MozhnoAppManifestUrl, cancellationToken);
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            var version = root.TryGetProperty("version", out var v) ? (v.GetString() ?? string.Empty) : string.Empty;
+            var url = root.TryGetProperty("url", out var u) ? (u.GetString() ?? string.Empty) : string.Empty;
+            var notes = root.TryGetProperty("notes", out var n) ? (n.GetString() ?? string.Empty) : string.Empty;
+
+            if (version.IsNullOrEmpty() || url.IsNullOrEmpty())
+            {
+                return new UpdateResult(false, $"Не удалось получить данные об обновлении {Global.AppName}");
+            }
+
+            var curVersion = SemanticVersion.ParseOrZero(Utils.GetVersionInfo());
+            var newVersion = SemanticVersion.ParseOrZero(version);
+            if (newVersion.Equals(new SemanticVersion(0, 0, 0)) || curVersion >= newVersion)
+            {
+                return new UpdateResult(false, $"Установлена последняя версия {Global.AppName}: v{curVersion.ToStandardVersionString()}");
+            }
+
+            var msg = $"Доступна новая версия {Global.AppName} v{newVersion.ToStandardVersionString()}";
+            if (notes.IsNotEmpty())
+            {
+                msg += Environment.NewLine + notes;
+            }
+            return new UpdateResult(true, newVersion) { Msg = msg, Url = url };
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(_tag, ex);
+            return new UpdateResult(false, "Не удалось проверить обновления: " + ex.Message);
         }
     }
 

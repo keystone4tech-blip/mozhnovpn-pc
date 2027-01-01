@@ -9,6 +9,15 @@ public partial class App : Application
     {
         AvaloniaXamlLoader.Load(this);
 
+        try
+        {
+            Resources["DefaultFontFamily"] = new FontFamily("avares://MozhnoVPN/Assets/Fonts#Manrope");
+        }
+        catch
+        {
+            // keep the theme font if Manrope is unavailable
+        }
+
         AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
         TaskScheduler.UnobservedTaskException += TaskScheduler_UnobservedTaskException;
         Dispatcher.UIThread.UnhandledException += Dispatcher_UnhandledException;

@@ -64,6 +64,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             this.BindCommand(ViewModel, vm => vm.AddServerViaImageCmd, v => v.menuAddServerViaImage).DisposeWith(disposables);
 
             //sub
+            this.BindCommand(ViewModel, vm => vm.SubAddFromPhoneCmd, v => v.menuSubAddFromPhone).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.SubSettingCmd, v => v.menuSubSetting).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.SubUpdateCmd, v => v.menuSubUpdate).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.SubUpdateViaProxyCmd, v => v.menuSubUpdateViaProxy).DisposeWith(disposables);
@@ -259,7 +260,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
 
     private void MenuPromotion_Click(object? sender, RoutedEventArgs e)
     {
-        ProcUtils.ProcessStart($"{Utils.Base64Decode(Global.PromotionUrl)}?t={DateTime.Now.Ticks}");
+        ProcUtils.ProcessStart(Global.MozhnoCabinetUrl);
     }
 
     private void MenuSettingsSetUWP_Click(object? sender, RoutedEventArgs e)
@@ -603,19 +604,23 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
 
     private void AddHelpMenuItem()
     {
-        var coreInfo = CoreInfoManager.Instance.GetCoreInfo();
-        foreach (var it in coreInfo
-            .Where(t => t.CoreType is not ECoreType.v2fly
-                        and not ECoreType.hysteria))
+        AddHelpMenuItem("Личный кабинет", Global.MozhnoCabinetUrl);
+        AddHelpMenuItem("Бот в Telegram", Global.MozhnoBotUrl);
+        AddHelpMenuItem("Канал MozhnoVPN", Global.MozhnoChannelUrl);
+        AddHelpMenuItem("Политика конфиденциальности", Global.MozhnoPrivacyUrl);
+        AddHelpMenuItem("Исходный код (GPL-3.0)", Global.MozhnoSourceUrl);
+        AddHelpMenuItem($"О программе: {Global.AppName} {Utils.GetVersionInfo()}", Global.MozhnoCabinetUrl);
+    }
+
+    private void AddHelpMenuItem(string header, string url)
+    {
+        var item = new MenuItem()
         {
-            var item = new MenuItem()
-            {
-                Tag = it.Url?.Replace(@"/releases", ""),
-                Header = string.Format(ResUI.menuWebsiteItem, it.CoreType.ToString().Replace("_", " ")).UpperFirstChar()
-            };
-            item.Click += MenuItem_Click;
-            menuHelp.Items.Add(item);
-        }
+            Tag = url,
+            Header = header
+        };
+        item.Click += MenuItem_Click;
+        menuHelp.Items.Add(item);
     }
 
     private void MenuItem_Click(object? sender, RoutedEventArgs e)

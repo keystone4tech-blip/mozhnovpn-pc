@@ -66,12 +66,7 @@ public sealed partial class CoreInfoManager
                 lst.Add(ECoreType.v2rayN);
             }
 
-            if (!(Utils.IsWindows() && Environment.OSVersion.Version.Major < 10))
-            {
-                lst.Add(ECoreType.Xray);
-                lst.Add(ECoreType.mihomo);
-                lst.Add(ECoreType.sing_box);
-            }
+            // MozhnoVPN: cores (xray + geo) ship with the app, no GitHub core update checks
         }
 
         return lst;

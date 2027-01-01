@@ -65,6 +65,8 @@ internal class Program
             }
         }
 
+        PairDeepLink.SetFromArgs(Args);
+
         if (!AppManager.Instance.InitApp())
         {
             return false;

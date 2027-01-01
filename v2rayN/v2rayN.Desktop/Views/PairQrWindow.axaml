@@ -1,0 +1,75 @@
+<Window
+    x:Class="v2rayN.Desktop.Views.PairQrWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:dialogHost="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
+    Title="QR для передачи подписки"
+    Width="480"
+    Height="660"
+    MinWidth="420"
+    MinHeight="600"
+    Icon="/Assets/NotifyIcon1.ico"
+    ShowInTaskbar="False"
+    WindowStartupLocation="CenterScreen"
+    x:DataType="vms:PairQrViewModel"
+    mc:Ignorable="d">
+    <DockPanel Margin="16">
+        <StackPanel
+            Margin="0,14,0,0"
+            HorizontalAlignment="Center"
+            DockPanel.Dock="Bottom"
+            Orientation="Horizontal"
+            Spacing="10">
+            <Button
+                x:Name="btnRefresh"
+                MinWidth="140"
+                Content="Обновить QR" />
+            <Button
+                x:Name="btnClose"
+                MinWidth="110"
+                Content="Закрыть" />
+        </StackPanel>
+        <StackPanel Spacing="10">
+            <TextBlock
+                HorizontalAlignment="Center"
+                FontSize="20"
+                FontWeight="Bold"
+                Text="Добавить подписку с телефона" />
+            <TextBlock
+                HorizontalAlignment="Center"
+                Opacity="0.75"
+                TextAlignment="Center"
+                TextWrapping="Wrap"
+                Text="Откройте MozhnoVPN на телефоне, выберите «Поделиться подпиской» и отсканируйте этот QR-код." />
+            <Border
+                HorizontalAlignment="Center"
+                Padding="10"
+                Background="#FFFFFF"
+                CornerRadius="12">
+                <Image
+                    x:Name="imgQr"
+                    Width="300"
+                    Height="300" />
+            </Border>
+            <TextBlock
+                x:Name="txtCode"
+                HorizontalAlignment="Center"
+                FontSize="28"
+                FontWeight="Bold"
+                Foreground="#FEC901"
+                LetterSpacing="4" />
+            <TextBlock
+                x:Name="txtTimer"
+                HorizontalAlignment="Center"
+                FontSize="16" />
+            <TextBlock
+                x:Name="txtStatus"
+                HorizontalAlignment="Center"
+                TextAlignment="Center"
+                TextWrapping="Wrap" />
+        </StackPanel>
+    </DockPanel>
+</Window>

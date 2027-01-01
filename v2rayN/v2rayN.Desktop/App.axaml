@@ -7,9 +7,9 @@
     xmlns:semi="https://irihi.tech/semi"
     xmlns:service="clr-namespace:ServiceLib;assembly=ServiceLib"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
-    Name="v2rayN"
+    Name="MozhnoVPN"
     x:DataType="vms:StatusBarViewModel"
-    RequestedThemeVariant="Default">
+    RequestedThemeVariant="Dark">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -30,7 +30,7 @@
             <TrayIcon
                 Command="{Binding NotifyLeftClickCmd}"
                 Icon="/Assets/NotifyIcon1.ico"
-                ToolTipText="{Binding RunningServerToolTipText, FallbackValue={x:Static service:Global.AppName}}">
+                ToolTipText="{Binding RunningServerToolTipText, FallbackValue=MozhnoVPN}">
                 <TrayIcon.Menu>
                     <NativeMenu>
                         <NativeMenuItem

@@ -89,7 +89,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
             nameof(ETheme.Desert) => SemiTheme.Desert,
             nameof(ETheme.Dusk) => SemiTheme.Dusk,
             nameof(ETheme.NightSky) => SemiTheme.NightSky,
-            _ => ThemeVariant.Default,
+            _ => ThemeVariant.Dark,
         };
     }
 

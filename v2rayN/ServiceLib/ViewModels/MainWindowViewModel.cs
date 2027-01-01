@@ -43,6 +43,8 @@ public partial class MainWindowViewModel : MyReactiveObject
     public ReactiveCommand<RxVoid, RxVoid> AddServerViaImageCmd { get; }
 
     //Subscription
+    public ReactiveCommand<RxVoid, RxVoid> SubAddFromPhoneCmd { get; }
+
     public ReactiveCommand<RxVoid, RxVoid> SubSettingCmd { get; }
 
     public ReactiveCommand<RxVoid, RxVoid> SubUpdateCmd { get; }
@@ -177,6 +179,10 @@ public partial class MainWindowViewModel : MyReactiveObject
         });
 
         //Subscription
+        SubAddFromPhoneCmd = ReactiveCommand.CreateFromTask(async () =>
+        {
+            await AddSubscriptionFromPhoneAsync(null);
+        });
         SubSettingCmd = ReactiveCommand.CreateFromTask(async () =>
         {
             await SubSettingAsync();
@@ -342,6 +348,13 @@ public partial class MainWindowViewModel : MyReactiveObject
         await RefreshServersDispatcherAsync();
 
         await Reload();
+
+        var pairCode = PairDeepLink.Consume();
+        if (pairCode.IsNotEmpty())
+        {
+            await Task.Delay(1500);
+            await AddSubscriptionFromPhoneAsync(pairCode);
+        }
     }
 
     #endregion Init
@@ -552,6 +565,29 @@ public partial class MainWindowViewModel : MyReactiveObject
     #endregion Add Servers
 
     #region Subscription
+
+    public async Task AddSubscriptionFromPhoneAsync(string? pairCode)
+    {
+        try
+        {
+            var pairQrViewModel = new PairQrViewModel(pairCode);
+            if (await AppManager.Instance.WindowDialog.ShowDialogAsync(pairQrViewModel) == true)
+            {
+                await RefreshSubscriptions();
+                if (pairQrViewModel.AddedSubId.IsNotEmpty())
+                {
+                    await UpdateSubscriptionProcess(pairQrViewModel.AddedSubId!, false);
+                    NoticeManager.Instance.Enqueue("Подписка MozhnoVPN добавлена");
+                }
+                await RefreshServersDispatcherAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(nameof(AddSubscriptionFromPhoneAsync), ex);
+            NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
+        }
+    }
 
     private async Task SubSettingAsync()
     {

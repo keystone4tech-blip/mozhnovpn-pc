@@ -1,0 +1,83 @@
+name: MozhnoVPN Windows x64
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build AmazTool
+        working-directory: ./v2rayN
+        shell: bash
+        run: dotnet publish ./AmazTool/AmazTool.csproj -c Release -r win-x64 -p:SelfContained=true -p:PublishTrimmed=true -p:EnableWindowsTargeting=true -p:IsAot=false -o ${{ github.workspace }}/out
+
+      - name: Build MozhnoVPN
+        working-directory: ./v2rayN
+        shell: bash
+        run: dotnet publish ./v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r win-x64 -p:SelfContained=true -p:EnableWindowsTargeting=true -p:IsAot=false -o ${{ github.workspace }}/out
+
+      - name: Remove debug symbols
+        shell: bash
+        run: find "${{ github.workspace }}/out" -type f -name '*.pdb' -delete
+
+      - name: Upload build
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-win-x64
+          path: ${{ github.workspace }}/out
+          if-no-files-found: error
+
+  package:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build
+        uses: actions/download-artifact@v8
+        with:
+          name: app-win-x64
+          path: MozhnoVPN-win64
+
+      - name: Download core files
+        run: |
+          set -euo pipefail
+          wget -nv -O core.zip "https://github.com/2dust/v2rayN-core-bin/raw/refs/heads/master/v2rayN-windows-64.zip"
+          7z x -y -o_core core.zip > /dev/null
+          rm -f core.zip
+          ls -la _core/v2rayN-windows-64/bin
+
+      - name: Add xray core and geo only
+        run: |
+          set -euo pipefail
+          mkdir -p MozhnoVPN-win64/bin
+          cp -r _core/v2rayN-windows-64/bin/xray MozhnoVPN-win64/bin/
+          cp _core/v2rayN-windows-64/bin/geoip.dat _core/v2rayN-windows-64/bin/geosite.dat MozhnoVPN-win64/bin/
+          cp _core/v2rayN-windows-64/bin/EnableLoopback.exe MozhnoVPN-win64/bin/
+          ls -la MozhnoVPN-win64 MozhnoVPN-win64/bin MozhnoVPN-win64/bin/xray
+
+      - name: Package zip
+        run: 7z a -tzip MozhnoVPN-win64.zip MozhnoVPN-win64 -mx3
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: MozhnoVPN-win64
+          path: MozhnoVPN-win64.zip
+          if-no-files-found: error
