@@ -265,9 +265,23 @@ public partial class HomeView : UserControl
         UpdateSelected();
     }
 
-    /// <summary>Строка «⚡ Авто (все сервера)»: без флага, с подписью выбранного лучшего сервера.</summary>
+    /// <summary>Строка «⚡ Авто (все сервера)»: золотой глобус вместо флага, подпись лучшего сервера.</summary>
     private RowUi BuildAutoRow()
     {
+        // Значок «Авто» — золотой глобус (Assets/flags/auto.png), тот же размер и выравнивание,
+        // что и PNG-флаг у строк серверов (26×18, колонка 0), чтобы высота строки не менялась.
+        var icon = new Image
+        {
+            Width = 26,
+            Height = 18,
+            Stretch = Stretch.Uniform,
+            Source = LoadFlag("auto"),
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+        };
+        RenderOptions.SetBitmapInterpolationMode(icon, BitmapInterpolationMode.HighQuality);
+        Grid.SetColumn(icon, 0);
+
         var title = new TextBlock
         {
             Text = MozhnoAutoServer.RowTitle,
@@ -310,6 +324,7 @@ public partial class HomeView : UserControl
         {
             ColumnDefinitions = new ColumnDefinitions("36,*,Auto,Auto"),
         };
+        grid.Children.Add(icon);
         grid.Children.Add(texts);
         grid.Children.Add(ping);
 
@@ -322,6 +337,7 @@ public partial class HomeView : UserControl
             Root = root,
             Title = title,
             City = hint,
+            Flag = icon,
             Ping = ping,
         };
         root.PointerPressed += async (_, e) =>
