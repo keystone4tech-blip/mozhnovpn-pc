@@ -46,7 +46,7 @@
                                     VerticalAlignment="Center"
                                     FontSize="15"
                                     FontWeight="Bold"
-                                    Foreground="#14161E"
+                                    Foreground="#141414"
                                     Text="Продлить" />
                             </Border>
                             <Border x:Name="btnAddPhone" Classes="pillDark">

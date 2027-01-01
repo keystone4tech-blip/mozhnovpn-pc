@@ -8,15 +8,15 @@ namespace ServiceLib.Common;
 public static class MozhnoBrand
 {
     // ── Palette (dark theme; light theme comes from the Semi resource dictionaries) ──
-    public const string Bg = "#0E1218";
-    public const string Card = "#12141D";
+    public const string Bg = "#0E0E0E";
+    public const string Card = "#131313";
     public const string Gold = "#FEC901";
     public const string GoldLight = "#FFE066";
-    public const string Text = "#F8FAFC";
-    public const string TextMuted = "#94A3B8";
+    public const string Text = "#F5F5F5";
+    public const string TextMuted = "#9B9B9B";
     public const string Green = "#34D399";
     public const string PingRed = "#F87171";
-    public const string OnGold = "#14161E";
+    public const string OnGold = "#141414";
 
     private static readonly string[] Separators = [" · ", " • ", " | ", " / ", " — ", " – ", " - ", ", "];
 

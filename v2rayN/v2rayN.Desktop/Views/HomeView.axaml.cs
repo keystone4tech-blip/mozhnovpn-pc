@@ -25,8 +25,8 @@ public partial class HomeView : UserControl
     private static readonly IBrush MutedBrush = new SolidColorBrush(Color.Parse(MozhnoBrand.TextMuted));
     private static readonly IBrush PingRedBrush = new SolidColorBrush(Color.Parse(MozhnoBrand.PingRed));
     private static readonly IBrush GoldTextBrush = new SolidColorBrush(Color.Parse(MozhnoBrand.Gold));
-    private static readonly IBrush OnGoldBrush = new SolidColorBrush(Color.Parse("#14161E"));
-    private static readonly IBrush BtnDarkBrush = new SolidColorBrush(Color.Parse("#222933"));
+    private static readonly IBrush OnGoldBrush = new SolidColorBrush(Color.Parse("#141414"));
+    private static readonly IBrush BtnDarkBrush = new SolidColorBrush(Color.Parse("#242424"));
 
     private readonly Dictionary<string, RowUi> _rows = new();
     private readonly DispatcherTimer _timer;

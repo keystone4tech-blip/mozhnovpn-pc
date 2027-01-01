@@ -96,9 +96,9 @@
                     StrokeThickness="3">
                     <Ellipse.Fill>
                         <RadialGradientBrush Center="50%,45%" GradientOrigin="50%,35%" RadiusX="55%" RadiusY="60%">
-                            <GradientStop Offset="0" Color="#2B3142" />
-                            <GradientStop Offset="0.6" Color="#171B27" />
-                            <GradientStop Offset="1" Color="#0B0E16" />
+                            <GradientStop Offset="0" Color="#2B2B2B" />
+                            <GradientStop Offset="0.6" Color="#181818" />
+                            <GradientStop Offset="1" Color="#0C0C0C" />
                         </RadialGradientBrush>
                     </Ellipse.Fill>
                     <Ellipse.Stroke>
@@ -156,7 +156,7 @@
                     VerticalAlignment="Center"
                     FontSize="16"
                     FontWeight="Bold"
-                    Foreground="#14161E"
+                    Foreground="#141414"
                     Text="Подключиться" />
             </Border>
         </StackPanel>
@@ -207,7 +207,7 @@
                             VerticalAlignment="Center"
                             FontSize="14"
                             FontWeight="Bold"
-                            Foreground="#14161E"
+                            Foreground="#141414"
                             Text="Продлить" />
                     </Border>
                 </StackPanel>

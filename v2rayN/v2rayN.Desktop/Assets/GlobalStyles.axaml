@@ -15,7 +15,7 @@
     </Style>
 
     <Style Selector="Button.primary">
-        <Setter Property="Foreground" Value="#0B0F14" />
+        <Setter Property="Foreground" Value="#0D0D0D" />
     </Style>
 
     <Style Selector="PathIcon">
@@ -132,7 +132,7 @@
     </Style>
 
     <Style Selector="Border.pillDark">
-        <Setter Property="Background" Value="#222933" />
+        <Setter Property="Background" Value="#242424" />
         <Setter Property="CornerRadius" Value="22" />
         <Setter Property="Height" Value="44" />
         <Setter Property="Cursor" Value="Hand" />
@@ -156,6 +156,6 @@
     </Style>
 
     <Style Selector="Border.seg.active TextBlock">
-        <Setter Property="Foreground" Value="#14161E" />
+        <Setter Property="Foreground" Value="#141414" />
     </Style>
 </Styles>
