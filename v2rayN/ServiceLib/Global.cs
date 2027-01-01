@@ -9,7 +9,7 @@ public class Global
     public const string MozhnoChannelUrl = "https://t.me/MozhnoVPN_official";
     public const string MozhnoChatUrl = "https://t.me/MozhnoVPN_official_chat";
     public const string MozhnoPrivacyUrl = "https://lk.mozhnovpn.tech/app/privacy";
-    public const string MozhnoSourceUrl = "https://github.com/keystone4tech-blip/mozhnovpn-pc";
+    public const string MozhnoSourceUrl = "https://lk.mozhnovpn.tech/source/";
     public const string MozhnoAppManifestUrl = "https://lk.mozhnovpn.tech/app/win/latest.json";
 
     /// <summary>Общее имя события одного экземпляра (Windows): Global-неймспейс — общий для папок и прав.</summary>

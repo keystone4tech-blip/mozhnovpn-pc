@@ -283,15 +283,6 @@
                                 Foreground="{DynamicResource SemiColorText0}"
                                 Text="Политика конфиденциальности" />
                         </Border>
-                        <Border x:Name="btnSource" Classes="pillDark" Margin="0,0,8,8">
-                            <TextBlock
-                                Margin="18,0"
-                                VerticalAlignment="Center"
-                                FontSize="13"
-                                FontWeight="SemiBold"
-                                Foreground="{DynamicResource SemiColorText0}"
-                                Text="Исходный код (GPL-3.0)" />
-                        </Border>
                     </WrapPanel>
                 </StackPanel>
             </Border>

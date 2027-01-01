@@ -209,7 +209,6 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         AddLink("Бот в Telegram", Global.MozhnoBotUrl);
         AddLink("Канал MozhnoVPN", Global.MozhnoChannelUrl);
         AddLink("Политика конфиденциальности", Global.MozhnoPrivacyUrl);
-        AddLink("Исходный код (GPL-3.0)", Global.MozhnoSourceUrl);
         panel.Children.Add(new Border { Height = 1, Margin = new Thickness(6, 4), Background = Brushes.Transparent });
 
         var checkUpdate = new Button

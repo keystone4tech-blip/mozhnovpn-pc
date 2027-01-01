@@ -2,7 +2,7 @@
 ;
 ; Сборка (локально или в CI, шаг «Build installer» workflow mozhnovpn-windows.yml):
 ;   1) приложение собрано в ..\dist\app  (MozhnoVPN.exe, AmazTool.exe, bin\xray, geoip.dat, geosite.dat, ...)
-;   2) iscc /DMyAppVersion=8.0.15 MozhnoVPN.iss
+;   2) iscc /DMyAppVersion=8.0.16 MozhnoVPN.iss
 ; Результат: ..\dist\MozhnoVPN-Setup-<версия>.exe
 ;
 ; Что делает установщик:

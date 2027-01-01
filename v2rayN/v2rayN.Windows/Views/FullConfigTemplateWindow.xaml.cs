@@ -30,6 +30,6 @@ public partial class FullConfigTemplateWindow
 
     private void linkFullConfigTemplateDoc_Click(object sender, RoutedEventArgs e)
     {
-        ProcUtils.ProcessStart("https://github.com/keystone4tech-blip/mozhnovpn-pc");
+        ProcUtils.ProcessStart(Global.MozhnoSourceUrl);
     }
 }

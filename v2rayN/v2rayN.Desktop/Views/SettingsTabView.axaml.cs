@@ -113,7 +113,6 @@ public partial class SettingsTabView : UserControl
         WireButton(btnBot, () => OpenUrl(MozhnoAccountService.Current.BotUrl ?? Global.MozhnoBotUrl));
         WireButton(btnChannel, () => OpenUrl(Global.MozhnoChannelUrl));
         WireButton(btnPrivacy, () => OpenUrl(Global.MozhnoPrivacyUrl));
-        WireButton(btnSource, () => OpenUrl(Global.MozhnoSourceUrl));
 
         // «Выйти» — то же, что пункт «Выход» в трее: остановить ядро, снять прокси, сохранить конфиг, закрыть приложение.
         WireButton(btnExit, async () =>
