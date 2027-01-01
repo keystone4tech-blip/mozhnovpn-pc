@@ -3,6 +3,7 @@ namespace ServiceLib;
 public class Global
 {
     public const string AppName = "MozhnoVPN";
+    public const string DefaultLanguage = "ru";
     public const string MozhnoCabinetUrl = "https://lk.mozhnovpn.tech";
     public const string MozhnoBotUrl = "https://t.me/MozhnoVPN_Robot";
     public const string MozhnoChannelUrl = "https://t.me/MozhnoVPN_official";

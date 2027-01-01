@@ -262,7 +262,10 @@ public partial class StatusBarViewModel : MyReactiveObject
         }
         else
         {
-            RunningServerDisplay = ResUI.CheckServerSettings;
+            var subs = await ConfigDbQuery.SubItems();
+            RunningServerDisplay = subs == null || subs.Count == 0
+                ? ResUI.StatusNoSubscription
+                : ResUI.CheckServerSettings;
             RunningServerToolTipText = GetRunningServerToolTipText(RunningServerDisplay);
         }
     }

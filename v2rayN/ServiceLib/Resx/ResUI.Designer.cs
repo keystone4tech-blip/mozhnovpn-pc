@@ -6065,5 +6065,41 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("XdriveService", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   查找类似 No subscription added yet. Add one: Menu → Subscription → Add from phone 的本地化字符串。
+        /// </summary>
+        public static string StatusNoSubscription {
+            get {
+                return ResourceManager.GetString("StatusNoSubscription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Add from phone 的本地化字符串。
+        /// </summary>
+        public static string menuSubAddFromPhone {
+            get {
+                return ResourceManager.GetString("menuSubAddFromPhone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Personal account 的本地化字符串。
+        /// </summary>
+        public static string menuPersonalCabinet {
+            get {
+                return ResourceManager.GetString("menuPersonalCabinet", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Subscription 的本地化字符串。
+        /// </summary>
+        public static string menuMainSubscription {
+            get {
+                return ResourceManager.GetString("menuMainSubscription", resourceCulture);
+            }
+        }
     }
 }

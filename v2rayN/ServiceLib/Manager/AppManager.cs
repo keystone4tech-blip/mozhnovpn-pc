@@ -74,6 +74,7 @@ public sealed class AppManager
             return false;
         }
         Thread.CurrentThread.CurrentUICulture = new(CurrentConfig.UiItem.CurrentLanguage);
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = new(CurrentConfig.UiItem.CurrentLanguage);
 
         //Under Win10
         if (Utils.IsWindows() && Environment.OSVersion.Version.Major < 10)

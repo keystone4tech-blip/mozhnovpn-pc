@@ -204,11 +204,23 @@
   <data name="LvTransportProtocol" xml:space="preserve">
     <value>Протокол</value>
   </data>
+  <data name="menuMainSubscription" xml:space="preserve">
+    <value>Подписка</value>
+  </data>
+  <data name="menuPersonalCabinet" xml:space="preserve">
+    <value>Личный кабинет</value>
+  </data>
+  <data name="menuSubAddFromPhone" xml:space="preserve">
+    <value>Добавить с телефона</value>
+  </data>
   <data name="MsgDownloadV2rayCoreSuccessfully" xml:space="preserve">
     <value>Ядро успешно загружено</value>
   </data>
   <data name="MsgFailedImportSubscription" xml:space="preserve">
     <value>Не удалось импортировать подписку</value>
+  </data>
+  <data name="MsgFilterSearch" xml:space="preserve">
+    <value>Поиск…</value>
   </data>
   <data name="MsgGetSubscriptionSuccessfully" xml:space="preserve">
     <value>Содержимое подписки успешно получено</value>
@@ -278,6 +290,9 @@
   </data>
   <data name="StartService" xml:space="preserve">
     <value>Запуск сервиса ({0})...</value>
+  </data>
+  <data name="StatusNoSubscription" xml:space="preserve">
+    <value>Подписка не добавлена. Добавьте подписку: Меню → Подписка → Добавить с телефона</value>
   </data>
   <data name="SuccessfulConfiguration" xml:space="preserve">
     <value>Конфигурация выполнена успешно {0}</value>
@@ -415,7 +430,7 @@
     <value>Настройка глобальных горячих клавиш</value>
   </data>
   <data name="menuHelp" xml:space="preserve">
-    <value>Помощь</value>
+    <value>Справка</value>
   </data>
   <data name="menuOptionSetting" xml:space="preserve">
     <value>Параметры</value>
@@ -448,7 +463,7 @@
     <value>Настройки групп подписки</value>
   </data>
   <data name="menuSubUpdate" xml:space="preserve">
-    <value>Обновить все подписки без прокси</value>
+    <value>Обновить подписки</value>
   </data>
   <data name="menuSubUpdateViaProxy" xml:space="preserve">
     <value>Обновить все подписки через прокси</value>

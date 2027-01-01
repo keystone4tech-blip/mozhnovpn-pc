@@ -204,6 +204,15 @@
   <data name="LvTransportProtocol" xml:space="preserve">
     <value>Transport</value>
   </data>
+  <data name="menuMainSubscription" xml:space="preserve">
+    <value>Subscription</value>
+  </data>
+  <data name="menuPersonalCabinet" xml:space="preserve">
+    <value>Personal account</value>
+  </data>
+  <data name="menuSubAddFromPhone" xml:space="preserve">
+    <value>Add from phone</value>
+  </data>
   <data name="MsgDownloadV2rayCoreSuccessfully" xml:space="preserve">
     <value>Downloaded Core successfully</value>
   </data>
@@ -278,6 +287,9 @@
   </data>
   <data name="StartService" xml:space="preserve">
     <value>Starting service ({0})...</value>
+  </data>
+  <data name="StatusNoSubscription" xml:space="preserve">
+    <value>No subscription added yet. Add one: Menu → Subscription → Add from phone</value>
   </data>
   <data name="SuccessfulConfiguration" xml:space="preserve">
     <value>Configuration successful. {0}</value>

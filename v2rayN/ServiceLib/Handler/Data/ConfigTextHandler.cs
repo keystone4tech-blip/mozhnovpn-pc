@@ -137,11 +137,19 @@ public static class ConfigTextHandler
             }
         }
 
+        // MozhnoVPN: Russian is the default UI language (first run and older configs
+        // created by upstream defaults, where the language stayed English).
         if (config.UiItem.CurrentLanguage.IsNullOrEmpty())
         {
-            config.UiItem.CurrentLanguage = Thread.CurrentThread.CurrentCulture.TwoLetterISOLanguageName.Equals("zh", StringComparison.CurrentCultureIgnoreCase)
-                ? Global.Languages.First()
-                : Global.Languages[2];
+            config.UiItem.CurrentLanguage = Global.DefaultLanguage;
+        }
+        else if (!config.UiItem.LanguageRuDefaultApplied)
+        {
+            if (config.UiItem.CurrentLanguage.Equals("en", StringComparison.OrdinalIgnoreCase))
+            {
+                config.UiItem.CurrentLanguage = Global.DefaultLanguage;
+            }
+            config.UiItem.LanguageRuDefaultApplied = true;
         }
 
         config.SimpleDNSItem ??= ConfigDbHandler.InitBuiltinSimpleDNS();
