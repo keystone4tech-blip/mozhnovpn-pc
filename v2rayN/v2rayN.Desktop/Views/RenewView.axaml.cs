@@ -166,7 +166,7 @@ public partial class RenewView : UserControl
                 Text = MozhnoBrand.FormatRubles(option.PriceKopeks),
                 FontSize = 16,
                 FontWeight = FontWeight.Bold,
-                Foreground = GoldBrush,
+                Foreground = AccentBrush(),
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             };
 
@@ -200,12 +200,12 @@ public partial class RenewView : UserControl
                     Text = $"-{option.DiscountPercent}%",
                     FontSize = 11,
                     FontWeight = FontWeight.Bold,
-                    Foreground = GoldBrush,
+                    Foreground = AccentBrush(),
                 };
                 content.Children.Add(new Border
                 {
                     Child = badgeText,
-                    BorderBrush = GoldBrush,
+                    BorderBrush = AccentBrush(),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(8),
                     Padding = new Thickness(6, 1),
@@ -508,6 +508,18 @@ public partial class RenewView : UserControl
         {
             Logging.SaveLog("RenewView.RefreshAccount", ex);
         }
+    }
+
+    /// <summary>Золотой акцент темы: в тёмной #FEC901, в светлой — тёмное золото (#B58900).</summary>
+    private IBrush AccentBrush()
+    {
+        if (Application.Current != null
+            && Application.Current.TryGetResource("SemiColorLink", ActualThemeVariant, out var res)
+            && res is IBrush brush)
+        {
+            return brush;
+        }
+        return GoldBrush;
     }
 
     // ── текст статуса ──

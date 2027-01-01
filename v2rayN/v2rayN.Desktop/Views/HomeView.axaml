@@ -198,7 +198,7 @@
                     <Border
                         x:Name="btnAcceptQr"
                         Height="38"
-                        Background="#242424"
+                        Background="{DynamicResource SemiColorBackground2}"
                         CornerRadius="19"
                         Cursor="Hand"
                         IsVisible="False">
@@ -207,7 +207,7 @@
                             VerticalAlignment="Center"
                             FontSize="14"
                             FontWeight="Bold"
-                            Foreground="#FEC901"
+                            Foreground="{DynamicResource SemiColorLink}"
                             Text="Принять по QR-коду" />
                     </Border>
                     <Border

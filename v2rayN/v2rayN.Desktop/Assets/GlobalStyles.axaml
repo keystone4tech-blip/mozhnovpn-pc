@@ -96,7 +96,7 @@
     </Style>
 
     <Style Selector="Border.row.selected TextBlock.rowTitle">
-        <Setter Property="Foreground" Value="#FEC901" />
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorLink}" />
     </Style>
 
     <Style Selector="Button.tab">
@@ -111,7 +111,7 @@
 
     <Style Selector="Button.tab.active">
         <Setter Property="Background" Value="{DynamicResource SemiColorBackground2}" />
-        <Setter Property="Foreground" Value="#FEC901" />
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorLink}" />
         <Setter Property="FontWeight" Value="Bold" />
     </Style>
 
@@ -132,7 +132,7 @@
     </Style>
 
     <Style Selector="Border.pillDark">
-        <Setter Property="Background" Value="#242424" />
+        <Setter Property="Background" Value="{DynamicResource SemiColorBackground2}" />
         <Setter Property="CornerRadius" Value="22" />
         <Setter Property="Height" Value="44" />
         <Setter Property="Cursor" Value="Hand" />

@@ -28,7 +28,7 @@
                             x:Name="txtSummary"
                             FontSize="16"
                             FontWeight="Bold"
-                            Foreground="#FEC901" />
+                            Foreground="{DynamicResource SemiColorLink}" />
                         <TextBlock
                             x:Name="txtExpires"
                             FontSize="13"
@@ -55,7 +55,7 @@
                                     VerticalAlignment="Center"
                                     FontSize="14"
                                     FontWeight="Bold"
-                                    Foreground="#FEC901"
+                                    Foreground="{DynamicResource SemiColorLink}"
                                     Text="Принять по QR-коду" />
                             </Border>
                             <Border x:Name="btnRefreshSub" Classes="pillDark">
@@ -128,7 +128,7 @@
                     HorizontalAlignment="Center"
                     FontSize="13"
                     FontWeight="SemiBold"
-                    Foreground="#FEC901"
+                    Foreground="#9A7500"
                     Text="@MozhnoVPN_Robot"
                     TextAlignment="Center" />
             </StackPanel>

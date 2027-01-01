@@ -36,7 +36,7 @@
                         VerticalAlignment="Center"
                         FontSize="23"
                         FontWeight="ExtraBold">
-                        <Run Foreground="{DynamicResource SemiColorText0}" Text="Mozhno" /><Run Foreground="#FEC901" Text="VPN" />
+                        <Run Foreground="{DynamicResource SemiColorText0}" Text="Mozhno" /><Run Foreground="{DynamicResource SemiColorLink}" Text="VPN" />
                     </TextBlock>
                 </StackPanel>
 

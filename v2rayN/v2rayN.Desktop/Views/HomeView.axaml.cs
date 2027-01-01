@@ -217,12 +217,12 @@ public partial class HomeView : UserControl
             Text = "Лучший",
             FontSize = 10,
             FontWeight = FontWeight.Bold,
-            Foreground = GoldBrush,
+            Foreground = AccentBrush(),
         };
         var badge = new Border
         {
             Child = badgeText,
-            BorderBrush = GoldBrush,
+            BorderBrush = AccentBrush(),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(6, 1),
@@ -307,7 +307,7 @@ public partial class HomeView : UserControl
             ui.Ping.Foreground = MozhnoBrand.PingToneOf(delay) switch
             {
                 MozhnoBrand.PingTone.Good => GreenBrush,
-                MozhnoBrand.PingTone.Mid => GoldTextBrush,
+                MozhnoBrand.PingTone.Mid => AccentBrush(),
                 MozhnoBrand.PingTone.Bad => PingRedBrush,
                 _ => MutedBrush,
             };
@@ -422,7 +422,7 @@ public partial class HomeView : UserControl
         if (_busy && !running)
         {
             txtStatus.Text = "● Подключение…";
-            txtStatus.Foreground = GoldTextBrush;
+            txtStatus.Foreground = AccentBrush();
         }
         else if (running)
         {
@@ -448,6 +448,18 @@ public partial class HomeView : UserControl
             btnConnect.Background = GoldBrush;
             txtConnect.Foreground = OnGoldBrush;
         }
+    }
+
+    /// <summary>Золотой акцент темы: в тёмной #FEC901, в светлой — тёмное золото (#B58900).</summary>
+    private static IBrush AccentBrush()
+    {
+        if (Application.Current != null
+            && Application.Current.TryGetResource("SemiColorLink", Application.Current.ActualThemeVariant, out var res)
+            && res is IBrush brush)
+        {
+            return brush;
+        }
+        return GoldTextBrush;
     }
 
     private static IBrush MutedForTheme()

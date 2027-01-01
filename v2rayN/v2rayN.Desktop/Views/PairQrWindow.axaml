@@ -59,7 +59,7 @@
                 HorizontalAlignment="Center"
                 FontSize="28"
                 FontWeight="Bold"
-                Foreground="#FEC901"
+                Foreground="{DynamicResource SemiColorLink}"
                 LetterSpacing="4" />
             <TextBlock
                 x:Name="txtTimer"
