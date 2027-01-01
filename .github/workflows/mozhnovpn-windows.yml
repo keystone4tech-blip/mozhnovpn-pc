@@ -180,6 +180,63 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "signtool failed: $LASTEXITCODE" }
           Remove-Item -Force $pfx
 
+      - name: Smoke test installer (silent install, upgrade, uninstall)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = '${{ steps.ver.outputs.version }}'
+          $setup = (Resolve-Path "dist/MozhnoVPN-Setup-$ver.exe").Path
+          $dir = Join-Path $env:LOCALAPPDATA 'MozhnoVPN'
+          $appId = '{7E2C4B1A-9D3F-4A6E-B5C8-1F0A2D3E4C57}_is1'
+          $uninstKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$appId"
+          $startLnk = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\MozhnoVPN.lnk'
+          $deskLnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'MozhnoVPN.lnk'
+
+          if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
+
+          # 1) Тихая установка
+          $p = Start-Process -FilePath $setup -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
+          foreach ($f in @('MozhnoVPN.exe','AmazTool.exe','bin\xray\xray.exe','bin\xray\wintun.dll','bin\geoip.dat','bin\geosite.dat','bin\EnableLoopback.exe','unins000.exe')) {
+            if (-not (Test-Path (Join-Path $dir $f))) { throw "missing after install: $f" }
+          }
+          $h1 = (Get-FileHash (Join-Path $dir 'MozhnoVPN.exe') -Algorithm SHA256).Hash
+          $h2 = (Get-FileHash 'dist/app/MozhnoVPN.exe' -Algorithm SHA256).Hash
+          if ($h1 -ne $h2) { throw "installed exe differs from build: $h1 vs $h2" }
+          if (-not (Test-Path $startLnk)) { throw 'no Start Menu shortcut' }
+          if (-not (Test-Path $deskLnk)) { throw 'no Desktop shortcut' }
+          $un = Get-ItemProperty $uninstKey -ErrorAction SilentlyContinue
+          if (-not $un) { throw 'no uninstall (appwiz) entry' }
+          "appwiz: $($un.DisplayName) $($un.DisplayVersion) | $($un.UninstallString)"
+          if ($un.DisplayVersion -ne $ver) { throw "appwiz version $($un.DisplayVersion) != $ver" }
+          $runVal = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).MozhnoVPN
+          if ($runVal -notlike "*$dir*") { throw "autostart Run value missing: $runVal" }
+          "autostart: $runVal"
+
+          # 2) Обновление поверх: настройки (guiConfigs) должны сохраниться
+          New-Item -ItemType Directory -Force -Path (Join-Path $dir 'guiConfigs') | Out-Null
+          Set-Content -Path (Join-Path $dir 'guiConfigs\guiNConfig.json') -Value '{"marker":"keep-me"}' -Encoding UTF8
+          Set-Content -Path (Join-Path $dir 'guiConfigs\hwid.txt') -Value ('a' * 64) -Encoding ASCII
+          $p = Start-Process -FilePath $setup -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "upgrade exit code $($p.ExitCode)" }
+          $cfg = Get-Content (Join-Path $dir 'guiConfigs\guiNConfig.json') -Raw
+          if ($cfg -notmatch 'keep-me') { throw 'guiConfigs\guiNConfig.json lost on upgrade' }
+          if ((Get-Content (Join-Path $dir 'guiConfigs\hwid.txt') -Raw).Trim() -ne ('a' * 64)) { throw 'hwid.txt lost on upgrade' }
+          "upgrade: guiConfigs preserved"
+
+          # 3) Деинсталляция
+          $u = Start-Process -FilePath (Join-Path $dir 'unins000.exe') -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          for ($i = 0; $i -lt 60 -and (Test-Path (Join-Path $dir 'MozhnoVPN.exe')); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path (Join-Path $dir 'MozhnoVPN.exe')) { throw 'MozhnoVPN.exe still present after uninstall' }
+          if (Test-Path $startLnk) { throw 'Start Menu shortcut still present after uninstall' }
+          if (Test-Path $deskLnk) { throw 'Desktop shortcut still present after uninstall' }
+          if (Test-Path $uninstKey) { throw 'appwiz entry still present after uninstall' }
+          $runVal2 = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).MozhnoVPN
+          if ($runVal2) { throw "autostart Run value still present: $runVal2" }
+          if (-not (Test-Path (Join-Path $dir 'guiConfigs\guiNConfig.json'))) { throw 'user settings deleted by uninstall' }
+          "uninstall: app removed, shortcuts/registry cleaned, guiConfigs kept"
+          "SMOKE TEST OK"
+
       - name: Upload installer
         uses: actions/upload-artifact@v7
         with:
