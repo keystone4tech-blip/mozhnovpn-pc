@@ -91,8 +91,8 @@ Type: filesandordirs; Name: "{app}\guiTemps"
 
 [Code]
 // Проверка свободного места. По умолчанию ставим в %LOCALAPPDATA%\MozhnoVPN (диск C:), но если на нём
-// меньше ~350 МБ свободно (например, на ноутбуке владельца C: забит под ноль), предлагаем/подставляем
-// папку на другом фиксированном диске с достаточным местом (например, D:\MozhnoVPN).
+// меньше ~350 МБ свободно, предлагаем/подставляем папку на другом фиксированном диске с местом
+// (например, D:\MozhnoVPN). В тихом режиме (/SILENT /SUPPRESSMSGBOXES) согласие по умолчанию = "Да".
 const
   NeedMB = 350;
 
@@ -101,15 +101,24 @@ function GetDiskFreeSpaceExW(lpDirectoryName: String; var lpFreeBytesAvailableTo
 function GetDriveTypeW(lpRootPathName: String): Cardinal;
   external 'GetDriveTypeW@kernel32.dll stdcall';
 
+// Свободное место в МБ на диске, где лежит папка Dir (проверяем корень диска — сама папка может ещё не существовать).
 function FreeMB(const Dir: String): Int64;
 var
   a, t, f: Int64;
+  root: String;
 begin
   Result := 0;
-  if GetDiskFreeSpaceExW(Dir, a, t, f) then
+  if Copy(Dir, 1, 2) = '\\' then
+  begin
+    Result := 1024 * 1024;   // сетевой путь — не проверяем
+    Exit;
+  end;
+  root := Copy(Dir, 1, 3);
+  if GetDiskFreeSpaceExW(root, a, t, f) then
     Result := a div (1024 * 1024);
 end;
 
+// Самый свободный фиксированный диск (кроме диска из CurDir): корень + MozhnoVPN.
 function BestOtherDrive(const CurDir: String): String;
 var
   i: Integer;
@@ -133,8 +142,8 @@ begin
   end;
 end;
 
-// При входе на страницу выбора папки (только интерактивный мастер, не /SILENT) — если на диске
-// по умолчанию мало места, сразу подставляем папку на другом диске (напр. D:\MozhnoVPN).
+// При входе на страницу выбора папки (интерактивный мастер) — если на диске по умолчанию мало места,
+// сразу подставляем папку на другом диске (напр. D:\MozhnoVPN).
 procedure CurPageChanged(CurPageID: Integer);
 var
   cand: String;
@@ -164,18 +173,23 @@ begin
       cand := BestOtherDrive(WizardDirValue);
       if cand = '' then
       begin
-        MsgBox('Недостаточно места на диске для установки MozhnoVPN:' + #13#10 +
-               'нужно около ' + IntToStr(NeedMB) + ' МБ, свободно ' + IntToStr(free) + ' МБ.' + #13#10#13#10 +
-               'Освободите место на этом диске или выберите другую папку.', mbError, MB_OK);
-        Result := False;
+        if not WizardSilent then
+          SuppressibleMsgBox('Недостаточно места на диске для установки MozhnoVPN:' + #13#10 +
+                             'нужно около ' + IntToStr(NeedMB) + ' МБ, свободно ' + IntToStr(free) + ' МБ.' + #13#10#13#10 +
+                             'Освободите место на этом диске или выберите другую папку.', mbError, MB_OK, IDOK);
+        Result := WizardSilent;
       end
       else
       begin
-        if MsgBox('На диске, где выбрана папка установки, недостаточно места:' + #13#10 +
-                  'нужно около ' + IntToStr(NeedMB) + ' МБ, свободно ' + IntToStr(free) + ' МБ.' + #13#10#13#10 +
-                  'Установить MozhnoVPN в папку ' + cand + ' ?', mbConfirmation, MB_YESNO) = IDYES then
+        if SuppressibleMsgBox('На диске, где выбрана папка установки, недостаточно места:' + #13#10 +
+                              'нужно около ' + IntToStr(NeedMB) + ' МБ, свободно ' + IntToStr(free) + ' МБ.' + #13#10#13#10 +
+                              'Установить MozhnoVPN в папку ' + cand + ' ?', mbConfirmation, MB_YESNO, IDYES) = IDYES then
+        begin
           WizardForm.DirEdit.Text := cand;
-        Result := False;
+          Result := False;
+        end
+        else
+          Result := False;
       end;
     end;
   end;
