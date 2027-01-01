@@ -6,7 +6,7 @@
     xmlns:dialogHost="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
-    Title="QR для передачи подписки"
+    Title="Получение подписки по QR"
     Width="480"
     Height="660"
     MinWidth="420"
@@ -37,13 +37,13 @@
                 HorizontalAlignment="Center"
                 FontSize="20"
                 FontWeight="Bold"
-                Text="Добавить подписку с телефона" />
+                Text="Получение подписки по QR" />
             <TextBlock
                 HorizontalAlignment="Center"
                 Opacity="0.75"
                 TextAlignment="Center"
                 TextWrapping="Wrap"
-                Text="Откройте MozhnoVPN на телефоне, выберите «Поделиться подпиской» и отсканируйте этот QR-код." />
+                Text="Откройте MozhnoVPN на телефоне, выберите «Поделиться с устройством» и отсканируйте этот QR-код." />
             <Border
                 HorizontalAlignment="Center"
                 Padding="10"

@@ -1,6 +1,6 @@
 namespace v2rayN.Desktop.Views;
 
-/// <summary>Вкладка «Подписка»: статус, дни/трафик/дата окончания, устройства, продление, QR на бота и «Добавить с телефона».</summary>
+/// <summary>Вкладка «Подписка»: статус, дни/трафик/дата окончания, устройства, продление, QR на бота и «Принять по QR-коду».</summary>
 public partial class SubscriptionTabView : UserControl
 {
     private MainWindowViewModel? _vm;

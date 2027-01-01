@@ -152,7 +152,7 @@ public partial class PairQrViewModel : MyReactiveObject, ICloseable
             }
 
             ApplyCode(code, qrUrl.IsNotEmpty() ? qrUrl : null, ttl);
-            SetStatus("Откройте MozhnoVPN на телефоне → «Поделиться подпиской» → отсканируйте QR");
+            SetStatus("Откройте MozhnoVPN на телефоне → «Поделиться с устройством» → отсканируйте QR");
             return true;
         }
         catch (OperationCanceledException)

@@ -56,7 +56,7 @@
                                     FontSize="14"
                                     FontWeight="Bold"
                                     Foreground="#FEC901"
-                                    Text="Добавить с телефона" />
+                                    Text="Принять по QR-коду" />
                             </Border>
                             <Border x:Name="btnRefreshSub" Classes="pillDark">
                                 <TextBlock
@@ -87,7 +87,7 @@
                         <TextBlock
                             FontSize="13"
                             Foreground="{DynamicResource SemiColorText2}"
-                            Text="Один аккаунт — на всех ваших устройствах. Перенести подписку на этот компьютер можно по QR-коду с телефона: «Добавить с телефона»."
+                            Text="Один аккаунт — на всех ваших устройствах. Перенести подписку на этот компьютер можно по QR-коду с телефона: «Принять по QR-коду»."
                             TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
