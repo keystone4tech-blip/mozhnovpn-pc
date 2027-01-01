@@ -50,6 +50,7 @@ public static class MozhnoAccountService
     private const string CacheFileName = "mozhno_account.json";
     private static readonly SemaphoreSlim _lock = new(1, 1);
     private static bool _cacheLoaded;
+    private static DateTime _lastAttemptUtc = DateTime.MinValue;
 
     public static MozhnoAccountInfo Current { get; private set; } = new();
 
@@ -88,12 +89,18 @@ public static class MozhnoAccountService
         {
             return Current;
         }
+        // Не долбить сервер, если предыдущая попытка не удалась (ответ 4xx/5xx/сеть).
+        if (!force && _lastAttemptUtc > DateTime.UtcNow.AddSeconds(-30))
+        {
+            return Current;
+        }
         if (!await _lock.WaitAsync(0))
         {
             return Current;
         }
         try
         {
+            _lastAttemptUtc = DateTime.UtcNow;
             var hwid = PcHwid.Get();
             using var client = HttpClientHelper.Instance.GetHttpClient();
             using var request = new HttpRequestMessage(HttpMethod.Post, ApiUrl);
@@ -103,8 +110,8 @@ public static class MozhnoAccountService
             {
                 ["hwid"] = hwid,
                 ["platform"] = "windows",
-                ["app_version"] = Utils.GetVersionInfo(),
-                ["os_version"] = Environment.OSVersion.VersionString,
+                ["app_version"] = Short(Utils.GetVersionInfo(), 32),
+                ["os_version"] = Short(Environment.OSVersion.VersionString, 32),
                 ["device_model"] = Environment.MachineName,
                 ["cert_sha256"] = string.Empty,
             });
@@ -135,6 +142,13 @@ public static class MozhnoAccountService
             _lock.Release();
         }
         return Current;
+    }
+
+    /// <summary>Сервер принимает строки не длиннее 32 символов (422 иначе).</summary>
+    private static string Short(string? value, int max)
+    {
+        var text = value ?? string.Empty;
+        return text.Length <= max ? text : text[..max];
     }
 
     /// <summary>Разбор ответа bootstrap. null — ответ нечитаемый.</summary>
