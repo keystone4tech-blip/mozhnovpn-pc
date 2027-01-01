@@ -93,7 +93,7 @@ public static class MozhnoBrand
         {
             return string.Empty;
         }
-        return $"{a}{b}".ToLowerInvariant();
+        return $"{(char)a}{(char)b}".ToLowerInvariant();
     }
 
     private static string CodeToEmoji(string code)
