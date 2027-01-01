@@ -1,3 +1,4 @@
+using Avalonia.VisualTree;
 using v2rayN.Desktop.Common;
 using v2rayN.Desktop.Views;
 
@@ -40,6 +41,11 @@ public partial class App : Application
             var mainWindow = (MainWindow)viewLocator.Build(mainWindowViewModel);
             mainWindow.ViewModel = mainWindowViewModel;
             desktop.MainWindow = mainWindow;
+
+            if (Environment.GetEnvironmentVariable("MOZHNO_THEME_DIAG") == "1")
+            {
+                DispatcherTimer.RunOnce(() => DumpThemeDiag(mainWindow), TimeSpan.FromSeconds(5));
+            }
 
             if (OperatingSystem.IsMacOS())
             {
@@ -160,6 +166,55 @@ public partial class App : Application
             // Ignore logging failures
         }
         e.Handled = true;
+    }
+
+    private static string DescBrush(object? v)
+    {
+        if (v is ISolidColorBrush b) return b.Color.ToString() + (b.Opacity < 1 ? "*" + b.Opacity.ToString("0.##") : "");
+        if (v is Color c) return c.ToString();
+        if (v == null) return "<null>";
+        return v.GetType().Name;
+    }
+
+    private void DumpThemeDiag(Window mainWindow)
+    {
+        try
+        {
+            var sb = new StringBuilder();
+            sb.Append("req=").Append(RequestedThemeVariant).Append(" actual=").Append(ActualThemeVariant);
+            sb.Append(" winTheme=").Append(mainWindow.ActualThemeVariant);
+            sb.Append(" winBg=").Append(DescBrush(mainWindow.Background));
+            sb.Append(" transparency=").Append(mainWindow.ActualTransparencyLevel);
+            sb.Append(" bounds=").Append(mainWindow.Bounds);
+            foreach (var k in new[] { "SemiColorBackground0", "SemiColorFill0", "SemiColorBackground2", "SemiColorBorder", "SemiColorText0", "SemiColorPrimary", "WindowDefaultBackground" })
+            {
+                var ok = TryGetResource(k, ActualThemeVariant, out var v);
+                sb.Append(" | ").Append(k).Append(ok ? "=" + DescBrush(v) : "=<missing>");
+            }
+            var dh = mainWindow.GetVisualDescendants().OfType<DialogHostAvalonia.DialogHost>().FirstOrDefault();
+            sb.Append(" | dhBg=").Append(dh == null ? "<none>" : DescBrush(dh.Background));
+            var card = mainWindow.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Classes.Contains("card"));
+            sb.Append(" | cardBg=").Append(card == null ? "<none>" : DescBrush(card.Background));
+            sb.Append(" | visuals=").Append(mainWindow.GetVisualDescendants().Count());
+            Logging.SaveLog("THDIAG " + sb);
+
+            var w = (int)Math.Max(1, mainWindow.Bounds.Width);
+            var h = (int)Math.Max(1, mainWindow.Bounds.Height);
+            var rtb = new RenderTargetBitmap(new PixelSize(w, h), new Vector(96, 96));
+            rtb.Render(mainWindow);
+            var outDir = Environment.GetEnvironmentVariable("MOZHNO_THEME_DIAG_OUT") ?? "";
+            if (outDir.Length > 0)
+            {
+                Directory.CreateDirectory(outDir);
+                var path = Path.Combine(outDir, "thdiag.png");
+                rtb.Save(path);
+                Logging.SaveLog("THDIAG render saved " + path);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("THDIAG error", ex);
+        }
     }
 
     private async void MenuAddServerViaClipboardClick(object? sender, EventArgs e)
