@@ -405,7 +405,7 @@ public partial class RenewView : UserControl
 
     private async Task PollOnceAsync()
     {
-        if (_paymentId.IsEmpty() || _paid || _failed || _busy)
+        if (string.IsNullOrEmpty(_paymentId) || _paid || _failed || _busy)
         {
             return;
         }
@@ -458,7 +458,7 @@ public partial class RenewView : UserControl
 
     private async Task CheckPaymentAsync(bool refresh)
     {
-        if (_paymentId.IsEmpty())
+        if (string.IsNullOrEmpty(_paymentId))
         {
             return;
         }
