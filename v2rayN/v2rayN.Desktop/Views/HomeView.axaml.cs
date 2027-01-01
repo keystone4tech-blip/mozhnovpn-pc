@@ -171,8 +171,8 @@ public partial class HomeView : UserControl
         {
             Text = label.Flag.Length > 0 ? label.Flag : "🌐",
             FontSize = 18,
-            VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
         };
         Grid.SetColumn(flag, 0);
 
@@ -196,7 +196,7 @@ public partial class HomeView : UserControl
 
         var texts = new StackPanel
         {
-            VerticalAlignment = VerticalAlignment.Center,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             Spacing = 1,
         };
         texts.Children.Add(title);
@@ -217,7 +217,7 @@ public partial class HomeView : UserControl
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(6, 1),
-            VerticalAlignment = VerticalAlignment.Center,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0),
             IsVisible = false,
         };
@@ -228,8 +228,8 @@ public partial class HomeView : UserControl
             Text = "—",
             FontSize = 13,
             FontWeight = FontWeight.SemiBold,
-            VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
             MinWidth = 58,
             TextAlignment = TextAlignment.Right,
         };
