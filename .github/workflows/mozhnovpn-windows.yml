@@ -27,22 +27,22 @@ jobs:
       - name: Build AmazTool
         working-directory: ./v2rayN
         shell: bash
-        run: dotnet publish ./AmazTool/AmazTool.csproj -c Release -r win-x64 -p:SelfContained=true -p:PublishTrimmed=true -p:EnableWindowsTargeting=true -p:IsAot=false -o ${{ github.workspace }}/out
+        run: dotnet publish ./AmazTool/AmazTool.csproj -c Release -r win-x64 -p:SelfContained=true -p:PublishTrimmed=true -p:EnableWindowsTargeting=true -p:IsAot=false -o ../out
 
       - name: Build MozhnoVPN
         working-directory: ./v2rayN
         shell: bash
-        run: dotnet publish ./v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r win-x64 -p:SelfContained=true -p:EnableWindowsTargeting=true -p:IsAot=false -o ${{ github.workspace }}/out
+        run: dotnet publish ./v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r win-x64 -p:SelfContained=true -p:EnableWindowsTargeting=true -p:IsAot=false -o ../out
 
       - name: Remove debug symbols
         shell: bash
-        run: find "${{ github.workspace }}/out" -type f -name '*.pdb' -delete
+        run: find out -type f -name '*.pdb' -delete
 
       - name: Upload build
         uses: actions/upload-artifact@v7
         with:
           name: app-win-x64
-          path: ${{ github.workspace }}/out
+          path: out
           if-no-files-found: error
 
   package:
