@@ -88,3 +88,89 @@ Filename: "{app}\{#MyAppExeName}"; Description: "Запустить {#MyAppName}
 ; Настройки (guiConfigs), логи (guiLogs) и временные файлы (guiTemps) намеренно НЕ удаляются:
 ; после переустановки подписка, HWID и выбор сервера сохраняются.
 Type: filesandordirs; Name: "{app}\guiTemps"
+
+[Code]
+; Проверка свободного места. По умолчанию ставим в %LOCALAPPDATA%\MozhnoVPN (диск C:), но если на нём
+; меньше ~350 МБ свободно (например, на ноутбуке владельца C: забит под ноль), предлагаем/подставляем
+; папку на другом фиксированном диске с достаточным местом (например, D:\MozhnoVPN).
+const
+  NeedMB = 350;
+
+function GetDiskFreeSpaceExW(lpDirectoryName: String; var lpFreeBytesAvailableToCaller, lpTotalNumberOfBytes, lpTotalNumberOfFreeBytes: Int64): Boolean;
+  external 'GetDiskFreeSpaceExW@kernel32.dll stdcall';
+function GetDriveTypeW(lpRootPathName: String): Cardinal;
+  external 'GetDriveTypeW@kernel32.dll stdcall';
+
+function FreeMB(const Dir: String): Int64;
+var
+  a, t, f: Int64;
+begin
+  Result := 0;
+  if GetDiskFreeSpaceExW(Dir, a, t, f) then
+    Result := a div (1024 * 1024);
+end;
+
+function BestOtherDrive(const CurDir: String): String;
+var
+  i: Integer;
+  root, curRoot: String;
+  a, t, f, bestFree: Int64;
+begin
+  Result := '';
+  bestFree := 0;
+  curRoot := Copy(CurDir, 1, 2);
+  for i := Ord('C') to Ord('Z') do
+  begin
+    root := Chr(i) + ':\';
+    if CompareText(Copy(root, 1, 2), curRoot) <> 0 then
+      if (GetDriveTypeW(root) = 3) and GetDiskFreeSpaceExW(root, a, t, f) then
+        if (a div (1024 * 1024) >= NeedMB) and (a > bestFree) then
+        begin
+          bestFree := a;
+          Result := root + 'MozhnoVPN';
+        end;
+  end;
+end;
+
+procedure InitializeWizard;
+var
+  cand: String;
+begin
+  if FreeMB(WizardForm.DirEdit.Text) < NeedMB then
+  begin
+    cand := BestOtherDrive(WizardForm.DirEdit.Text);
+    if cand <> '' then
+      WizardForm.DirEdit.Text := cand;
+  end;
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  cand: String;
+  free: Int64;
+begin
+  Result := True;
+  if CurPageID = wpSelectDir then
+  begin
+    free := FreeMB(WizardDirValue);
+    if free < NeedMB then
+    begin
+      cand := BestOtherDrive(WizardDirValue);
+      if cand = '' then
+      begin
+        MsgBox('Недостаточно места на диске для установки MozhnoVPN:' + #13#10 +
+               'нужно около ' + IntToStr(NeedMB) + ' МБ, свободно ' + IntToStr(free) + ' МБ.' + #13#10#13#10 +
+               'Освободите место на этом диске или выберите другую папку.', mbError, MB_OK);
+        Result := False;
+      end
+      else
+      begin
+        if MsgBox('На диске, где выбрана папка установки, недостаточно места:' + #13#10 +
+                  'нужно около ' + IntToStr(NeedMB) + ' МБ, свободно ' + IntToStr(free) + ' МБ.' + #13#10#13#10 +
+                  'Установить MozhnoVPN в папку ' + cand + ' ?', mbConfirmation, MB_YESNO) = IDYES then
+          WizardForm.DirEdit.Text := cand;
+        Result := False;
+      end;
+    end;
+  end;
+end;
