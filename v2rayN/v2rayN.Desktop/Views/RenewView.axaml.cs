@@ -222,7 +222,8 @@ public partial class RenewView : UserControl
                 CornerRadius = new CornerRadius(14),
                 BorderThickness = new Thickness(2),
                 BorderBrush = Brushes.Transparent,
-                Background = null,
+                // Background задаёт стиль Border.optionCard (SemiColorBackground2) — локальное
+                // значение null сделало бы карточку «прозрачной» для кликов (хит-тест).
                 Cursor = new Cursor(StandardCursorType.Hand),
             };
             root.Classes.Add("optionCard");
