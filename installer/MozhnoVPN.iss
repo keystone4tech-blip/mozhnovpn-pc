@@ -181,7 +181,13 @@ begin
       end
       else
       begin
-        if SuppressibleMsgBox('На диске, где выбрана папка установки, недостаточно места:' + #13#10 +
+        if WizardSilent then
+        begin
+          // Тихая установка: сразу переключаем папку на диск с местом и продолжаем (без ожидания клика).
+          WizardForm.DirEdit.Text := cand;
+          Result := True;
+        end
+        else if SuppressibleMsgBox('На диске, где выбрана папка установки, недостаточно места:' + #13#10 +
                               'нужно около ' + IntToStr(NeedMB) + ' МБ, свободно ' + IntToStr(free) + ' МБ.' + #13#10#13#10 +
                               'Установить MozhnoVPN в папку ' + cand + ' ?', mbConfirmation, MB_YESNO, IDYES) = IDYES then
         begin
