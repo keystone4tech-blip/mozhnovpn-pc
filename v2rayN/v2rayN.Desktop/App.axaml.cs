@@ -42,6 +42,29 @@ public partial class App : Application
             mainWindow.ViewModel = mainWindowViewModel;
             desktop.MainWindow = mainWindow;
 
+            // Страховка: после старта окно обязано быть видимым (если lifetime/OnLoaded его скрыли —
+            // показываем сами). При «Скрывать при запуске» (AutoHideStartup) — не трогаем.
+            // Заодно пишем в лог состояние окна: с ноутбука Get-Process через SSH-сессию всегда
+            // отдаёт MainWindowHandle = 0 (другая сессия/рабочий стол), это не показатель.
+            Dispatcher.UIThread.Post(() =>
+            {
+                try
+                {
+                    var autoHide = ConfigTextHandler.Config.UiItem.AutoHideStartup;
+                    if (!autoHide && !mainWindow.IsVisible)
+                    {
+                        Logging.SaveLog("MainWindow: окно не показано после старта — показываем принудительно");
+                        mainWindow.ShowHideWindow(true);
+                    }
+                    var hwnd = mainWindow.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+                    Logging.SaveLog($"MainWindow after startup: IsVisible={mainWindow.IsVisible} state={mainWindow.WindowState} hwnd={hwnd} pos={mainWindow.Position} bounds={mainWindow.Bounds}");
+                }
+                catch (Exception ex)
+                {
+                    Logging.SaveLog("MainWindow.ShowOnStartup", ex);
+                }
+            }, DispatcherPriority.Background);
+
             if (Environment.GetEnvironmentVariable("MOZHNO_THEME_DIAG") == "1")
             {
                 DispatcherTimer.RunOnce(() => DumpThemeDiag(mainWindow), TimeSpan.FromSeconds(5));

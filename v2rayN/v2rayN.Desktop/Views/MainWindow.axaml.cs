@@ -81,6 +81,65 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
                 interaction.SetOutput(RxVoid.Default);
             }).DisposeWith(disposables);
 
+            // Interaction из ProfilesViewModel/StatusBarViewModel: апстрим регистрировал их в
+            // ProfilesView (DataGrid), а в нашем UI ProfilesView не создаётся — без регистрации
+            // каждое обновление списка писало в лог «Failed to find a registration for an Interaction»
+            // (8.0.14–8.0.16). HomeView перестраивает строки сам, здесь только подтверждаем вызов.
+            ViewModel.ProfilesViewModel.DispatcherRefreshServersBizInteraction.RegisterHandler(interaction =>
+            {
+                Dispatcher.UIThread.Post(() => homeView.NotifyServersChanged(), DispatcherPriority.Default);
+                interaction.SetOutput(RxVoid.Default);
+            }).DisposeWith(disposables);
+
+            ViewModel.ProfilesViewModel.AdjustMainLvColWidthInteraction.RegisterHandler(interaction =>
+            {
+                interaction.SetOutput(RxVoid.Default);
+            }).DisposeWith(disposables);
+
+            ViewModel.ProfilesViewModel.ProfilesFocusInteraction.RegisterHandler(interaction =>
+            {
+                interaction.SetOutput(RxVoid.Default);
+            }).DisposeWith(disposables);
+
+            ViewModel.ProfilesViewModel.SetClipboardDataInteraction.RegisterHandler(async interaction =>
+            {
+                await AvaUtils.SetClipboardData(this, interaction.Input ?? string.Empty);
+                interaction.SetOutput(RxVoid.Default);
+            }).DisposeWith(disposables);
+
+            ViewModel.ProfilesViewModel.ShareServerInteraction.RegisterHandler(async interaction =>
+            {
+                if (interaction.Input.IsNotEmpty())
+                {
+                    await AvaUtils.SetClipboardData(this, interaction.Input);
+                    NoticeManager.Instance.Enqueue(ResUI.OperationSuccess);
+                }
+                interaction.SetOutput(RxVoid.Default);
+            }).DisposeWith(disposables);
+
+            ViewModel.ProfilesViewModel.ShowYesNoInteraction.RegisterHandler(interaction =>
+            {
+                // Диалог подтверждения в новом UI не подключён: отвечаем «Нет», чтобы не удалять данные молча.
+                Logging.SaveLog("ProfilesViewModel.ShowYesNoInteraction (нет диалога): " + interaction.Input + " -> false");
+                interaction.SetOutput(false);
+            }).DisposeWith(disposables);
+
+            ViewModel.ProfilesViewModel.SaveFileDialogInteraction.RegisterHandler(interaction =>
+            {
+                interaction.SetOutput(false);
+            }).DisposeWith(disposables);
+
+            ViewModel.StatusBarViewModel.SetClipboardDataInteraction.RegisterHandler(async interaction =>
+            {
+                await AvaUtils.SetClipboardData(this, interaction.Input ?? string.Empty);
+                interaction.SetOutput(RxVoid.Default);
+            }).DisposeWith(disposables);
+
+            ViewModel.StatusBarViewModel.DispatcherRefreshIconInteraction.RegisterHandler(interaction =>
+            {
+                interaction.SetOutput(RxVoid.Default);
+            }).DisposeWith(disposables);
+
             AppEvents.SendSnackMsgRequested
               .AsObservable()
               .ObserveOn(RxSchedulers.MainThreadScheduler)
@@ -256,6 +315,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     {
         try
         {
+            Logging.SaveLog($"BringToFront: был IsVisible={IsVisible} state={WindowState}");
             if (WindowState == WindowState.Minimized)
             {
                 WindowState = WindowState.Normal;
@@ -269,9 +329,14 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
                 if (hwnd != IntPtr.Zero)
                 {
                     ShowWindow(hwnd, SwRestore);
+                    // Windows не даёт фоновому процессу вывести окно на передний план (foreground lock):
+                    // короткий Topmost-трюк надёжно поднимает окно над активным приложением.
+                    Topmost = true;
+                    Topmost = false;
                     SetForegroundWindow(hwnd);
                 }
             }
+            Logging.SaveLog($"BringToFront: стал IsVisible={IsVisible} state={WindowState} hwnd={(TryGetPlatformHandle()?.Handle ?? IntPtr.Zero)}");
         }
         catch (Exception ex)
         {
@@ -463,6 +528,17 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         if (_config.UiItem.AutoHideStartup)
         {
             ShowHideWindow(false);
+        }
+        // Диагностика запуска: по этой строке в guiLogs видно состояние окна (для проверки с ноутбука,
+        // где Get-Process через SSH-сессию всегда даёт MainWindowHandle = 0).
+        try
+        {
+            var hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+            Logging.SaveLog($"MainWindow loaded: hwnd={hwnd} IsVisible={IsVisible} state={WindowState} bounds={Bounds} pos={Position} taskbar={AppManager.Instance.ShowInTaskbar}");
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("MainWindow.OnLoaded log", ex);
         }
     }
 

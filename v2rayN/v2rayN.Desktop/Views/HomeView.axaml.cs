@@ -211,6 +211,24 @@ public partial class HomeView : UserControl
 
     // ── servers list ──
 
+    /// <summary>
+    /// ProfilesViewModel обновил список серверов (RefreshServersBiz). Раньше это делал DataGrid
+    /// апстрима через Interaction (ProfilesView); в нашем UI ProfilesView не создаётся, поэтому
+    /// MainWindow вызывает этот метод из обработчика Interaction.
+    /// </summary>
+    public void NotifyServersChanged()
+    {
+        if (_vm == null)
+        {
+            return;
+        }
+        _lastSignature = string.Empty;
+        RebuildRows();
+        UpdateStatus();
+        UpdateSelected();
+        UpdateSubCard();
+    }
+
     private void RebuildRows()
     {
         if (_vm == null)
